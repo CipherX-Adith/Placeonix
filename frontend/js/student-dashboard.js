@@ -119,6 +119,8 @@ function navigateTo(page) {
 
   window.scrollTo(0, 0);
 }
+window.navigateTo = navigateTo;
+window.setProfileEditMode = setProfileEditMode;
 
 /* ── INIT ───────────────────────────────────────────────────── */
 document.addEventListener('DOMContentLoaded', () => {
@@ -219,10 +221,11 @@ function computeProfileStrength(profile, metrics) {
   if (profile.rollNo)    score += 15;
   if (profile.phone)     score += 15;
   if (profile.branch)    score += 10;
-  if (profile.cgpa)      score += 20;
-  if (profile.skills && profile.skills.length > 0) score += 20;
+  if (profile.cgpa)      score += 15;
+  if (profile.skills && profile.skills.length > 0) score += 15;
+  if (profile.linkedin || profile.github) score += 10;
   if (metrics && metrics.hasResume) score += 20;
-  return score;
+  return Math.min(100, score);
 }
 
 /* ── SNAPSHOT ───────────────────────────────────────────────── */
@@ -750,6 +753,15 @@ function openJobModal(jobId) {
       </div>
     </div>
 
+    ${!job.isEligible && (job.eligibilityReasons || []).length > 0 ? `
+    <div style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b;padding:var(--space-3) var(--space-4);border-radius:var(--radius-md);margin-bottom:var(--space-4);font-size:var(--text-xs);line-height:1.5;">
+      <strong>⚠️ Eligibility Requirement(s) Not Met:</strong>
+      <ul style="margin:4px 0 0 16px;padding:0;">
+        ${job.eligibilityReasons.map(r => `<li>${r}</li>`).join('')}
+      </ul>
+    </div>
+    ` : ''}
+
     ${job.matchBreakdown ? `
     <div style="background:var(--gray-50);border-radius:var(--radius-md);padding:var(--space-4);margin-bottom:var(--space-4);">
       <div style="font-size:var(--text-sm);font-weight:700;margin-bottom:var(--space-3);">Your Match Score</div>
@@ -1072,6 +1084,154 @@ async function loadPreparation() {
 let cachedProfileData = null;
 let isProfileEditing = false;
 
+const PREF_CONFIG = {
+  loc: {
+    options: ['Bengaluru', 'Hyderabad', 'Pune', 'Mumbai', 'Delhi NCR', 'Chennai', 'Kochi', 'Kolkata', 'Noida', 'Gurgaon', 'Remote'],
+    boxId: 'box-pref-loc',
+    tagsId: 'tags-pref-loc',
+    placeholderId: 'placeholder-pref-loc',
+    menuId: 'menu-pref-loc',
+    inputId: 'pf-pref-loc',
+  },
+  type: {
+    options: ['Full-time', 'Internship', 'Part-time', 'Contract'],
+    boxId: 'box-pref-type',
+    tagsId: 'tags-pref-type',
+    placeholderId: 'placeholder-pref-type',
+    menuId: 'menu-pref-type',
+    inputId: 'pf-pref-type',
+  },
+  roles: {
+    options: ['Frontend Developer', 'Backend Developer', 'Full Stack Engineer', 'AI/ML Engineer', 'Data Scientist', 'DevOps Engineer', 'Mobile App Developer', 'Software Engineer', 'QA / Automation Engineer', 'Cloud Engineer', 'Product Manager', 'Cybersecurity Analyst'],
+    boxId: 'box-pref-roles',
+    tagsId: 'tags-pref-roles',
+    placeholderId: 'placeholder-pref-roles',
+    menuId: 'menu-pref-roles',
+    inputId: 'pf-pref-roles',
+  }
+};
+
+let selectedPreferences = {
+  loc: [],
+  type: [],
+  roles: []
+};
+
+function renderMultiSelect(key) {
+  const cfg = PREF_CONFIG[key];
+  if (!cfg) return;
+  const sel = selectedPreferences[key] || [];
+
+  const tagsEl = $(cfg.tagsId);
+  const placeholderEl = $(cfg.placeholderId);
+  if (tagsEl && placeholderEl) {
+    if (sel.length > 0) {
+      placeholderEl.style.display = 'none';
+      tagsEl.innerHTML = sel.map(val => `
+        <span class="px-multiselect-tag">
+          ${val}
+          ${isProfileEditing ? `<button type="button" class="px-multiselect-tag-remove" data-key="${key}" data-val="${val}" title="Remove ${val}">✕</button>` : ''}
+        </span>
+      `).join('');
+    } else {
+      tagsEl.innerHTML = '';
+      placeholderEl.style.display = 'inline';
+    }
+  }
+
+  const inputEl = $(cfg.inputId);
+  if (inputEl) inputEl.value = sel.join(', ');
+
+  const menuEl = $(cfg.menuId);
+  if (menuEl) {
+    const allOptions = Array.from(new Set([...cfg.options, ...sel]));
+    menuEl.innerHTML = allOptions.map(opt => {
+      const isSelected = sel.includes(opt);
+      return `
+        <div class="px-multiselect-option ${isSelected ? 'selected' : ''}" data-key="${key}" data-val="${opt}">
+          <input type="checkbox" ${isSelected ? 'checked' : ''} tabindex="-1" />
+          <span>${opt}</span>
+        </div>
+      `;
+    }).join('');
+  }
+}
+
+function setMultiSelect(key, values) {
+  let list = [];
+  if (Array.isArray(values)) {
+    list = values.map(v => (v || '').trim()).filter(Boolean);
+  } else if (typeof values === 'string') {
+    list = values.split(',').map(v => v.trim()).filter(Boolean);
+  }
+  selectedPreferences[key] = Array.from(new Set(list));
+  renderMultiSelect(key);
+}
+
+function toggleMultiSelectOption(key, val) {
+  if (!isProfileEditing) return;
+  const current = selectedPreferences[key] || [];
+  if (current.includes(val)) {
+    selectedPreferences[key] = current.filter(x => x !== val);
+  } else {
+    selectedPreferences[key] = [...current, val];
+  }
+  renderMultiSelect(key);
+}
+
+function setupMultiSelectDropdowns() {
+  Object.keys(PREF_CONFIG).forEach(key => {
+    const cfg = PREF_CONFIG[key];
+    const box = $(cfg.boxId);
+    const menu = $(cfg.menuId);
+    const tags = $(cfg.tagsId);
+
+    box?.addEventListener('click', (e) => {
+      if (!isProfileEditing) return;
+      if (e.target.closest('.px-multiselect-tag-remove')) return;
+      e.stopPropagation();
+      Object.keys(PREF_CONFIG).forEach(otherKey => {
+        if (otherKey !== key) {
+          $(PREF_CONFIG[otherKey].menuId)?.classList.remove('open');
+          $(PREF_CONFIG[otherKey].boxId)?.classList.remove('open');
+        }
+      });
+      menu?.classList.toggle('open');
+      box?.classList.toggle('open');
+    });
+
+    menu?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const optEl = e.target.closest('.px-multiselect-option');
+      if (!optEl) return;
+      const optKey = optEl.getAttribute('data-key');
+      const optVal = optEl.getAttribute('data-val');
+      if (optKey && optVal) {
+        toggleMultiSelectOption(optKey, optVal);
+      }
+    });
+
+    tags?.addEventListener('click', (e) => {
+      const removeBtn = e.target.closest('.px-multiselect-tag-remove');
+      if (removeBtn && isProfileEditing) {
+        e.stopPropagation();
+        const k = removeBtn.getAttribute('data-key');
+        const v = removeBtn.getAttribute('data-val');
+        if (k && v) {
+          toggleMultiSelectOption(k, v);
+        }
+      }
+    });
+  });
+
+  document.addEventListener('click', () => {
+    Object.keys(PREF_CONFIG).forEach(key => {
+      $(PREF_CONFIG[key].menuId)?.classList.remove('open');
+      $(PREF_CONFIG[key].boxId)?.classList.remove('open');
+    });
+  });
+}
+
 function setProfileEditMode(editing) {
   isProfileEditing = editing;
   const fields = document.querySelectorAll('.pf-field');
@@ -1084,6 +1244,17 @@ function setProfileEditMode(editing) {
       f.style.backgroundColor = '';
       f.style.borderColor = '';
     }
+  });
+
+  // Toggle multi-select boxes disabled/active state
+  Object.keys(PREF_CONFIG).forEach(k => {
+    const box = $(PREF_CONFIG[k].boxId);
+    if (box) box.classList.toggle('disabled', !editing);
+    if (!editing) {
+      $(PREF_CONFIG[k].menuId)?.classList.remove('open');
+      box?.classList.remove('open');
+    }
+    renderMultiSelect(k);
   });
 
   const badge = $('profile-mode-badge');
@@ -1143,11 +1314,14 @@ async function loadProfile() {
     $('pf-backlogs').value  = p.backlogs ?? 0;
     $('pf-phone').value     = p.phone || '';
     $('pf-linkedin').value  = p.linkedin || '';
+    $('pf-github').value    = p.github || '';
     $('pf-skills').value    = (p.skills || []).join(', ');
     $('pf-bio').value       = p.bio || '';
-    $('pf-pref-loc').value  = (p.preferences?.locations || []).join(', ');
-    $('pf-pref-type').value = (p.preferences?.jobTypes  || []).join(', ');
-    $('pf-pref-roles').value= (p.preferences?.roles     || []).join(', ');
+
+    // Load multi-select preferences
+    setMultiSelect('loc', p.preferences?.locations || ['Bengaluru', 'Hyderabad', 'Pune']);
+    setMultiSelect('type', p.preferences?.jobTypes || ['Full-time', 'Internship']);
+    setMultiSelect('roles', p.preferences?.roles || ['Frontend Developer']);
 
     // Compute strength
     const strength = computeProfileStrength(p, { hasResume: Boolean(p.resumeUrl) });
@@ -1162,6 +1336,7 @@ async function loadProfile() {
       { label: 'Phone number', done: Boolean(p.phone) },
       { label: 'CGPA entered', done: Boolean(p.cgpa) },
       { label: 'Skills added (≥3)', done: (p.skills || []).length >= 3 },
+      { label: 'LinkedIn / GitHub link', done: Boolean(p.linkedin || p.github) },
       { label: 'Resume uploaded', done: Boolean(p.resumeUrl) },
     ];
     $('profile-checklist').innerHTML = checks.map((c) =>
@@ -1190,11 +1365,12 @@ function cancelProfileEdit() {
     $('pf-backlogs').value  = p.backlogs ?? 0;
     $('pf-phone').value     = p.phone || '';
     $('pf-linkedin').value  = p.linkedin || '';
+    $('pf-github').value    = p.github || '';
     $('pf-skills').value    = (p.skills || []).join(', ');
     $('pf-bio').value       = p.bio || '';
-    $('pf-pref-loc').value  = (p.preferences?.locations || []).join(', ');
-    $('pf-pref-type').value = (p.preferences?.jobTypes  || []).join(', ');
-    $('pf-pref-roles').value= (p.preferences?.roles     || []).join(', ');
+    setMultiSelect('loc', p.preferences?.locations || []);
+    setMultiSelect('type', p.preferences?.jobTypes || []);
+    setMultiSelect('roles', p.preferences?.roles || []);
   }
   setProfileEditMode(false);
   toast('Edits discarded', 'info');
@@ -1234,6 +1410,7 @@ $('profile-form')?.addEventListener('submit', async (e) => {
       backlogs:    $('pf-backlogs').value,
       phone:       $('pf-phone').value.trim(),
       linkedin:    $('pf-linkedin').value.trim(),
+      github:      $('pf-github').value.trim(),
       skills:      $('pf-skills').value,
       bio:         $('pf-bio').value.trim(),
       prefLocations: $('pf-pref-loc').value,
@@ -1258,6 +1435,9 @@ $('profile-form')?.addEventListener('submit', async (e) => {
     btn.textContent = '💾 Save Changes';
   }
 });
+
+// Initialize multi-select dropdowns
+setupMultiSelectDropdowns();
 
 /* ── AI RESUME AUTO-PARSER HANDLER ──────────────────────────── */
 function setupAiResumeParser() {
@@ -1306,16 +1486,18 @@ function setupAiResumeParser() {
           const ex = res.extracted;
           const chips = [];
           if (ex.name) chips.push(`👤 ${ex.name}`);
+          if (ex.college) chips.push(`🏛️ ${ex.college.length > 25 ? ex.college.slice(0, 22) + '…' : ex.college}`);
           if (ex.rollNo) chips.push(`🆔 ${ex.rollNo}`);
-          if (ex.branch) chips.push(`🎓 ${ex.branch.split(' ')[0]}`);
+          if (ex.branch) chips.push(`🎓 ${ex.branch}`);
           if (ex.cgpa) chips.push(`⭐ CGPA ${ex.cgpa}`);
-          if (ex.passingYear) chips.push(`📅 ${ex.passingYear}`);
+          if (ex.passingYear) chips.push(`📅 Batch ${ex.passingYear}`);
           if (ex.skills && ex.skills.length > 0) chips.push(`🛠️ ${ex.skills.length} Skills`);
           if (ex.phone) chips.push(`📞 Phone`);
+          if (ex.github) chips.push(`💻 GitHub`);
           if (ex.linkedin) chips.push(`🔗 LinkedIn`);
 
           chipsContainer.innerHTML = chips.map(c => `
-            <span style="background:#e0e7ff;color:#3730a3;font-size:11px;font-weight:600;padding:3px 10px;border-radius:999px;border:1px solid #c7d2fe;">
+            <span style="background:#e0e7ff;color:#3730a3;font-size:11px;font-weight:600;padding:4px 10px;border-radius:999px;border:1px solid #c7d2fe;white-space:nowrap;">
               ${c}
             </span>
           `).join('');

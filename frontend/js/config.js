@@ -18,6 +18,7 @@
     API_BASE_URL: `${backendOrigin}/api`,
     UPLOADS_BASE_URL: backendOrigin,
     APP_NAME: 'Placeonix',
+    GOOGLE_CLIENT_ID: '153447527473-6paj166mufet720lavto023bs84husnb.apps.googleusercontent.com',
   };
 
   window.CONFIG = CONFIG;

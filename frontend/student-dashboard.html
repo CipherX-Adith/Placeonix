@@ -445,12 +445,14 @@
               </div>
             </div>
             <div style="display:flex;flex-direction:column;gap:var(--space-2);">
-              <button class="btn btn-secondary btn-full" style="justify-content:flex-start;">📐 Quantitative Reasoning</button>
-              <button class="btn btn-secondary btn-full" style="justify-content:flex-start;">🧩 Logical Reasoning</button>
-              <button class="btn btn-secondary btn-full" style="justify-content:flex-start;">📖 Verbal Ability</button>
-              <button class="btn btn-secondary btn-full" style="justify-content:flex-start;">🔢 Data Interpretation</button>
+              <button class="btn btn-secondary btn-full prep-btn" id="btn-apt-quant" style="justify-content:flex-start;">📐 Quantitative Reasoning</button>
+              <button class="btn btn-secondary btn-full prep-btn" id="btn-apt-logic" style="justify-content:flex-start;">🧩 Logical Reasoning</button>
+              <button class="btn btn-secondary btn-full prep-btn" id="btn-apt-verbal" style="justify-content:flex-start;">📖 Verbal Ability</button>
+              <button class="btn btn-secondary btn-full prep-btn" id="btn-apt-di" style="justify-content:flex-start;">🔢 Data Interpretation</button>
             </div>
-            <div style="margin-top:var(--space-3);padding:var(--space-3);background:var(--gray-50);border-radius:var(--radius-md);font-size:var(--text-xs);color:var(--gray-500);">Practice tests coming soon.</div>
+            <div style="margin-top:var(--space-3);padding:var(--space-3);background:#eff6ff;border:1px solid #bfdbfe;border-radius:var(--radius-md);font-size:var(--text-xs);color:#1e40af;font-weight:500;">
+              ✨ <strong>Interactive Tests Active:</strong> Click any topic to start practice quizzes with instant step-by-step solutions!
+            </div>
           </div>
 
           <!-- Technical -->
@@ -465,12 +467,14 @@
               </div>
             </div>
             <div style="display:flex;flex-direction:column;gap:var(--space-2);">
-              <button class="btn btn-secondary btn-full" style="justify-content:flex-start;">🌳 Data Structures & Algorithms</button>
-              <button class="btn btn-secondary btn-full" style="justify-content:flex-start;">🗄️ Database Management Systems</button>
-              <button class="btn btn-secondary btn-full" style="justify-content:flex-start;">💻 Operating Systems</button>
-              <button class="btn btn-secondary btn-full" style="justify-content:flex-start;">🌐 Computer Networks</button>
+              <button class="btn btn-secondary btn-full prep-btn" id="btn-tech-dsa" style="justify-content:flex-start;">🌳 Data Structures & Algorithms</button>
+              <button class="btn btn-secondary btn-full prep-btn" id="btn-tech-dbms" style="justify-content:flex-start;">🗄️ Database Management Systems</button>
+              <button class="btn btn-secondary btn-full prep-btn" id="btn-tech-os" style="justify-content:flex-start;">💻 Operating Systems</button>
+              <button class="btn btn-secondary btn-full prep-btn" id="btn-tech-cn" style="justify-content:flex-start;">🌐 Computer Networks</button>
             </div>
-            <div style="margin-top:var(--space-3);padding:var(--space-3);background:var(--gray-50);border-radius:var(--radius-md);font-size:var(--text-xs);color:var(--gray-500);">Curated resources coming soon.</div>
+            <div style="margin-top:var(--space-3);padding:var(--space-3);background:#ecfdf5;border:1px solid #a7f3d0;border-radius:var(--radius-md);font-size:var(--text-xs);color:#065f46;font-weight:500;">
+              ⚡ <strong>Core CS Cheat Sheets:</strong> High-frequency interview Q&As, code snippets & key concepts.
+            </div>
           </div>
 
           <!-- Interview Prep -->
@@ -485,12 +489,14 @@
               </div>
             </div>
             <div style="display:flex;flex-direction:column;gap:var(--space-2);">
-              <button class="btn btn-secondary btn-full" style="justify-content:flex-start;">🤝 HR Interview Questions</button>
-              <button class="btn btn-secondary btn-full" style="justify-content:flex-start;">⚙️ Technical Interview Guide</button>
-              <button class="btn btn-secondary btn-full" style="justify-content:flex-start;">🏢 Company-specific Patterns</button>
-              <button class="btn btn-secondary btn-full" style="justify-content:flex-start;">🎭 Mock Interviews</button>
+              <button class="btn btn-secondary btn-full prep-btn" id="btn-int-hr" style="justify-content:flex-start;">🤝 HR Interview Questions & STAR Method</button>
+              <button class="btn btn-secondary btn-full prep-btn" id="btn-int-tech" style="justify-content:flex-start;">⚙️ Technical Interview Blueprint</button>
+              <button class="btn btn-secondary btn-full prep-btn" id="btn-int-patterns" style="justify-content:flex-start;">🏢 Company-specific Hiring Patterns</button>
+              <button class="btn btn-secondary btn-full prep-btn" id="btn-int-mock" style="justify-content:flex-start;">🎭 Interactive AI Mock Interview</button>
             </div>
-            <div style="margin-top:var(--space-3);padding:var(--space-3);background:var(--gray-50);border-radius:var(--radius-md);font-size:var(--text-xs);color:var(--gray-500);">Mock sessions coming soon.</div>
+            <div style="margin-top:var(--space-3);padding:var(--space-3);background:#fffbeb;border:1px solid #fde68a;border-radius:var(--radius-md);font-size:var(--text-xs);color:#92400e;font-weight:500;">
+              🎯 <strong>Top Recruiter Patterns:</strong> Real interview questions from TCS, Infosys, Amazon, Cognizant & AI Mock simulator.
+            </div>
           </div>
 
           <!-- Resume Builder -->
@@ -506,8 +512,8 @@
             </div>
             <div style="display:flex;flex-direction:column;gap:var(--space-2);">
               <button class="btn btn-primary btn-full" id="prep-upload-resume">📎 Upload / Update Resume</button>
-              <button class="btn btn-secondary btn-full" style="justify-content:flex-start;">📊 Resume Score Analysis</button>
-              <button class="btn btn-secondary btn-full" style="justify-content:flex-start;">✨ Resume Tips & Templates</button>
+              <button class="btn btn-secondary btn-full prep-btn" id="btn-resume-score" style="justify-content:flex-start;">📊 ATS Resume Score & Diagnostics</button>
+              <button class="btn btn-secondary btn-full prep-btn" id="btn-resume-tips" style="justify-content:flex-start;">✨ High-Impact Templates & Verbs</button>
             </div>
             <div id="resume-upload-status" style="margin-top:var(--space-3);font-size:var(--text-xs);color:var(--gray-500);"></div>
             <input type="file" id="resume-file-input" accept=".pdf,.doc,.docx" style="display:none;" />
@@ -657,18 +663,23 @@
               </div>
               <div class="form-row">
                 <div class="form-group">
-                  <label class="form-label" for="pf-phone">Phone</label>
+                  <label class="form-label" for="pf-phone">Phone Number</label>
                   <input class="form-control pf-field" type="tel" id="pf-phone" placeholder="+91 9876543210" disabled />
                 </div>
                 <div class="form-group">
-                  <label class="form-label" for="pf-linkedin">LinkedIn URL</label>
-                  <input class="form-control pf-field" type="url" id="pf-linkedin" placeholder="https://linkedin.com/in/…" disabled />
+                  <label class="form-label" for="pf-linkedin">LinkedIn Profile URL</label>
+                  <input class="form-control pf-field" type="url" id="pf-linkedin" placeholder="https://linkedin.com/in/username" disabled />
                 </div>
               </div>
-              <div class="form-group">
-                <label class="form-label" for="pf-skills">Skills (comma-separated)</label>
-                <input class="form-control pf-field" type="text" id="pf-skills" placeholder="Python, React, Node.js, MongoDB, Java…" disabled />
-                <div class="form-hint">Add all skills to improve your match score</div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label" for="pf-github">GitHub Profile URL</label>
+                  <input class="form-control pf-field" type="url" id="pf-github" placeholder="https://github.com/username" disabled />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="pf-skills">Skills (comma-separated)</label>
+                  <input class="form-control pf-field" type="text" id="pf-skills" placeholder="Python, React, Node.js, MongoDB, Java…" disabled />
+                </div>
               </div>
               <div class="form-group">
                 <label class="form-label" for="pf-bio">Bio / Summary</label>
@@ -678,18 +689,48 @@
               <div class="divider"></div>
               <div style="font-size:var(--text-base);font-weight:700;margin-bottom:var(--space-4);">Job Preferences <span style="font-size:var(--text-xs);font-weight:400;color:var(--gray-400);">(improves match score by 10%)</span></div>
               <div class="form-row">
-                <div class="form-group">
-                  <label class="form-label" for="pf-pref-loc">Preferred Locations</label>
-                  <input class="form-control pf-field" type="text" id="pf-pref-loc" placeholder="Bengaluru, Hyderabad, Pune" disabled />
+                <div class="form-group" style="position:relative;">
+                  <label class="form-label">Preferred Locations</label>
+                  <input type="hidden" class="pf-field" id="pf-pref-loc" />
+                  <div class="px-multiselect-container" id="container-pref-loc">
+                    <div class="px-multiselect-box disabled" id="box-pref-loc" tabindex="0">
+                      <div class="px-multiselect-tags" id="tags-pref-loc"></div>
+                      <span class="px-multiselect-placeholder" id="placeholder-pref-loc">Select locations…</span>
+                      <span class="px-multiselect-arrow">▼</span>
+                    </div>
+                    <div class="px-multiselect-menu" id="menu-pref-loc">
+                      <!-- Dropdown options rendered dynamically -->
+                    </div>
+                  </div>
                 </div>
-                <div class="form-group">
-                  <label class="form-label" for="pf-pref-type">Preferred Job Types</label>
-                  <input class="form-control pf-field" type="text" id="pf-pref-type" placeholder="Full-time, Internship" disabled />
+                <div class="form-group" style="position:relative;">
+                  <label class="form-label">Preferred Job Types</label>
+                  <input type="hidden" class="pf-field" id="pf-pref-type" />
+                  <div class="px-multiselect-container" id="container-pref-type">
+                    <div class="px-multiselect-box disabled" id="box-pref-type" tabindex="0">
+                      <div class="px-multiselect-tags" id="tags-pref-type"></div>
+                      <span class="px-multiselect-placeholder" id="placeholder-pref-type">Select job types…</span>
+                      <span class="px-multiselect-arrow">▼</span>
+                    </div>
+                    <div class="px-multiselect-menu" id="menu-pref-type">
+                      <!-- Dropdown options rendered dynamically -->
+                    </div>
+                  </div>
                 </div>
               </div>
-              <div class="form-group">
-                <label class="form-label" for="pf-pref-roles">Preferred Roles</label>
-                <input class="form-control pf-field" type="text" id="pf-pref-roles" placeholder="Backend Developer, Data Engineer" disabled />
+              <div class="form-group" style="position:relative;">
+                <label class="form-label">Preferred Roles</label>
+                <input type="hidden" class="pf-field" id="pf-pref-roles" />
+                <div class="px-multiselect-container" id="container-pref-roles">
+                  <div class="px-multiselect-box disabled" id="box-pref-roles" tabindex="0">
+                    <div class="px-multiselect-tags" id="tags-pref-roles"></div>
+                    <span class="px-multiselect-placeholder" id="placeholder-pref-roles">Select target roles…</span>
+                    <span class="px-multiselect-arrow">▼</span>
+                  </div>
+                  <div class="px-multiselect-menu" id="menu-pref-roles">
+                    <!-- Dropdown options rendered dynamically -->
+                  </div>
+                </div>
               </div>
 
               <div class="divider"></div>
@@ -758,10 +799,32 @@
   </div>
 </div>
 
+<!-- Preparation Resource & Quiz Modal -->
+<div class="modal-overlay" id="prep-resource-modal">
+  <div class="modal prep-modal-dialog">
+    <div class="prep-modal-header">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <span id="prep-modal-icon" style="font-size:24px;">📚</span>
+        <div>
+          <h2 class="modal-title" id="prep-modal-title" style="font-size:18px;margin:0;">Preparation Resource</h2>
+          <div id="prep-modal-subtitle" style="font-size:12px;color:var(--gray-500);font-weight:500;">Interactive Practice & Guides</div>
+        </div>
+      </div>
+      <button class="modal-close" id="prep-modal-close-btn">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="prep-modal-body" id="prep-modal-body">
+      <!-- Injected dynamically -->
+    </div>
+  </div>
+</div>
+
 <script src="js/config.js"></script>
 <script src="js/api.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/notifications.js"></script>
+<script src="js/prep-hub.js"></script>
 <script src="js/student-dashboard.js"></script>
 </body>
 </html>

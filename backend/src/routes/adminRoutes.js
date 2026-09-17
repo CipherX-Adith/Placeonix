@@ -6,6 +6,7 @@ const {
   verifyCompany,
   getUsers,
   toggleUserStatus,
+  deleteUserAccount,
   createDrive,
   getDrives,
   getPlacementReport,
@@ -21,6 +22,7 @@ router.get('/companies', getCompanies);
 router.put('/companies/:id/verify', verifyCompany);
 router.get('/users', getUsers);
 router.put('/users/:id/toggle-status', toggleUserStatus);
+router.delete('/users/:id', deleteUserAccount);
 router.post('/drives', createDrive);
 router.get('/drives', getDrives);
 router.get('/reports/placement', getPlacementReport);

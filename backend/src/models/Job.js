@@ -71,7 +71,7 @@ const jobSchema = new mongoose.Schema(
     },
     eligiblePassingYears: {
       type: [Number],
-      default: [2026],
+      default: [2024, 2025, 2026, 2027, 2028, 2029, 2030],
     },
     deadline: {
       type: Date,

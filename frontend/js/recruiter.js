@@ -436,6 +436,8 @@ const Recruiter = {
     }
   },
 
+  currentApplicantsMap: {},
+
   async viewApplicants(jobId) {
     this.selectedJobId = jobId;
     const modal = document.getElementById('applicants-review-modal');
@@ -443,17 +445,18 @@ const Recruiter = {
     const jobTitleEl = document.getElementById('applicants-modal-job-title');
 
     modal.classList.add('open');
-    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:var(--space-6);"><div class="spinner" style="margin:0 auto;"></div></td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:var(--space-6);"><div class="spinner" style="margin:0 auto;"></div></td></tr>`;
 
     try {
       const res = await apiFetch(`/recruiter/jobs/${jobId}/applicants`);
       if (res.success) {
         jobTitleEl.textContent = `${res.job?.title || 'Job'} (${res.applicants?.length || 0} total applicants)`;
+        this.currentApplicantsMap = {};
 
         if (!res.applicants || res.applicants.length === 0) {
           tbody.innerHTML = `
             <tr>
-              <td colspan="6" style="text-align: center; padding: var(--space-8); color: var(--gray-400);">
+              <td colspan="5" style="text-align: center; padding: var(--space-8); color: var(--gray-400);">
                 No applications received yet for this position.
               </td>
             </tr>
@@ -461,10 +464,14 @@ const Recruiter = {
           return;
         }
 
+        res.applicants.forEach(app => {
+          this.currentApplicantsMap[app._id] = app;
+        });
+
         tbody.innerHTML = res.applicants
           .map((app) => {
             const stu = app.student;
-            const prof = app.studentProfile;
+            const prof = app.studentProfile || {};
             const statusMap = {
               applied: 'applied',
               under_review: 'under-review',
@@ -475,30 +482,56 @@ const Recruiter = {
               withdrawn: 'withdrawn',
             };
 
+            const firstLetter = (stu?.name || 'S')[0].toUpperCase();
+            const skillsList = prof.skills || [];
+
             return `
             <tr>
               <td>
-                <strong>${stu?.name || 'N/A'}</strong>
-                <div style="font-size: var(--text-xs); color: var(--gray-500);">${stu?.email || ''}</div>
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <div style="width:34px;height:34px;border-radius:50%;background:#e0e7ff;color:#3730a3;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0;">${firstLetter}</div>
+                  <div>
+                    <strong style="color:var(--gray-900);">${stu?.name || 'Candidate'}</strong>
+                    <div style="font-size: var(--text-xs); color: var(--gray-500);">${stu?.email || ''}</div>
+                    <div style="font-size: 11px; color: var(--gray-400);">Roll: ${prof.rollNo || '—'}</div>
+                  </div>
+                </div>
               </td>
-              <td>${prof?.rollNo || 'N/A'}</td>
-              <td>${prof?.branch || 'N/A'}</td>
-              <td><strong>${prof?.cgpa || 0}</strong></td>
+              <td>
+                <div style="font-weight:600;font-size:13px;color:var(--gray-800);">${prof.branch || 'Engineering'}</div>
+                <div style="font-size:var(--text-xs);color:var(--gray-600);margin-top:2px;">
+                  CGPA: <strong>${prof.cgpa !== undefined ? prof.cgpa : '—'}</strong> · Batch: <strong>${prof.passingYear || '—'}</strong>
+                </div>
+              </td>
+              <td>
+                <div style="display:flex;flex-wrap:wrap;gap:4px;max-width:260px;">
+                  ${skillsList.slice(0, 3).map(s => `<span class="skill-chip" style="font-size:11px;padding:2px 6px;">${s}</span>`).join('')}
+                  ${skillsList.length > 3 ? `<span class="skill-chip" style="font-size:11px;padding:2px 6px;">+${skillsList.length - 3}</span>` : ''}
+                </div>
+                <div style="display:flex;gap:6px;margin-top:4px;">
+                  ${prof.resumeUrl ? `<a href="${prof.resumeUrl}" target="_blank" style="font-size:11px;font-weight:600;color:var(--primary);">📄 Resume ↗</a>` : ''}
+                  ${prof.linkedin ? `<a href="${prof.linkedin}" target="_blank" style="font-size:11px;font-weight:600;color:#0a66c2;">🔗 LinkedIn ↗</a>` : ''}
+                  ${prof.github ? `<a href="${prof.github}" target="_blank" style="font-size:11px;font-weight:600;color:#24292e;">💻 GitHub ↗</a>` : ''}
+                </div>
+              </td>
               <td>
                 <span class="status-badge ${statusMap[app.status] || 'applied'}">
                   ${app.status.replace('_', ' ').toUpperCase()}
                 </span>
               </td>
               <td>
-                <div style="display:flex;gap:var(--space-2);align-items:center;">
-                  ${
-                    prof?.resumeUrl
-                      ? `<a href="${prof.resumeUrl}" target="_blank" class="btn btn-sm btn-secondary">📄 Resume</a>`
-                      : '<span style="font-size:var(--text-xs);color:var(--gray-400);">No Resume</span>'
-                  }
-                  <button class="btn btn-sm btn-primary" onclick="Recruiter.openStatusModal('${app._id}', '${app.status}', '${(stu?.name || 'Candidate').replace(/'/g, "\\'")}')">
-                    Update Stage
+                <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                  <button class="btn btn-sm btn-outline" onclick="Recruiter.openCandidateProfile('${app._id}')" title="Review Full Candidate Profile Dossier">
+                    👁️ Profile
                   </button>
+                  <button class="btn btn-sm btn-primary" onclick="Recruiter.openStatusModal('${app._id}', '${app.status}', '${(stu?.name || 'Candidate').replace(/'/g, "\\'")}')" title="Update application stage">
+                    ⚙️ Stage
+                  </button>
+                  ${app.status !== 'rejected' ? `
+                    <button class="btn btn-sm" onclick="Recruiter.quickReject('${app._id}', '${(stu?.name || 'Candidate').replace(/'/g, "\\'")}')" style="background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;padding:4px 8px;font-size:12px;" title="Reject candidate">
+                      ✕
+                    </button>
+                  ` : ''}
                 </div>
               </td>
             </tr>
@@ -507,8 +540,169 @@ const Recruiter = {
           .join('');
       }
     } catch (err) {
-      tbody.innerHTML = `<tr><td colspan="6" style="color: var(--danger);">Error: ${err.message}</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="5" style="color: var(--danger);">Error: ${err.message}</td></tr>`;
     }
+  },
+
+  openCandidateProfile(appId) {
+    const app = this.currentApplicantsMap[appId];
+    if (!app) {
+      showToast('Applicant details not found', 'warning');
+      return;
+    }
+
+    const stu = app.student || {};
+    const prof = app.studentProfile || {};
+    const firstLetter = (stu.name || 'S')[0].toUpperCase();
+
+    // Populate header
+    document.getElementById('cp-avatar').textContent = firstLetter;
+    document.getElementById('cp-name').textContent = stu.name || 'Candidate';
+    document.getElementById('cp-subtitle').textContent = `${stu.email || ''} · ${prof.branch || 'Engineering'} · Batch of ${prof.passingYear || '2026'}`;
+    
+    const statusBadge = document.getElementById('cp-status-badge');
+    const statusMap = {
+      applied: 'applied',
+      under_review: 'under-review',
+      shortlisted: 'shortlisted',
+      interview: 'interview',
+      selected: 'selected',
+      rejected: 'rejected',
+      withdrawn: 'withdrawn',
+    };
+    statusBadge.className = `status-badge ${statusMap[app.status] || 'applied'}`;
+    statusBadge.textContent = (app.status || 'applied').replace('_', ' ').toUpperCase();
+
+    // Body content
+    const skills = prof.skills || [];
+    const prefs = prof.preferences || {};
+    const prefLocs = (prefs.locations || []).join(', ') || 'Any Location';
+    const prefTypes = (prefs.jobTypes || []).join(', ') || 'Any Job Type';
+    const prefRoles = (prefs.roles || []).join(', ') || 'Software / Tech';
+
+    const bodyHtml = `
+      <!-- Stats Grid -->
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px;">
+        <div style="background:#f8fafc;border:1px solid var(--gray-200);border-radius:var(--radius-md);padding:12px;">
+          <div style="font-size:11px;color:var(--gray-500);font-weight:600;text-transform:uppercase;">CGPA (out of 10)</div>
+          <div style="font-size:18px;font-weight:800;color:var(--primary);margin-top:2px;">${prof.cgpa !== undefined ? prof.cgpa : '—'}</div>
+        </div>
+        <div style="background:#f8fafc;border:1px solid var(--gray-200);border-radius:var(--radius-md);padding:12px;">
+          <div style="font-size:11px;color:var(--gray-500);font-weight:600;text-transform:uppercase;">Roll Number</div>
+          <div style="font-size:15px;font-weight:700;color:var(--gray-800);margin-top:2px;">${prof.rollNo || '—'}</div>
+        </div>
+        <div style="background:#f8fafc;border:1px solid var(--gray-200);border-radius:var(--radius-md);padding:12px;">
+          <div style="font-size:11px;color:var(--gray-500);font-weight:600;text-transform:uppercase;">Graduation Batch</div>
+          <div style="font-size:15px;font-weight:700;color:var(--gray-800);margin-top:2px;">${prof.passingYear || '2026'}</div>
+        </div>
+        <div style="background:#f8fafc;border:1px solid var(--gray-200);border-radius:var(--radius-md);padding:12px;">
+          <div style="font-size:11px;color:var(--gray-500);font-weight:600;text-transform:uppercase;">Active Backlogs</div>
+          <div style="font-size:15px;font-weight:700;color:${(prof.backlogs || 0) > 0 ? 'var(--danger)' : 'var(--success)'};margin-top:2px;">${prof.backlogs ?? 0} Backlogs</div>
+        </div>
+      </div>
+
+      <!-- Links & Documents Card -->
+      <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:var(--radius-md);padding:14px 18px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+        <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+          ${prof.phone ? `<span style="font-size:13px;color:#1e40af;font-weight:600;">📞 ${prof.phone}</span>` : ''}
+          ${prof.linkedin ? `<a href="${prof.linkedin}" target="_blank" class="btn btn-sm" style="background:#ffffff;color:#0a66c2;border:1px solid #cbd5e1;font-weight:600;">🔗 LinkedIn Profile ↗</a>` : ''}
+          ${prof.github ? `<a href="${prof.github}" target="_blank" class="btn btn-sm" style="background:#ffffff;color:#24292e;border:1px solid #cbd5e1;font-weight:600;">💻 GitHub Profile ↗</a>` : ''}
+        </div>
+        <div>
+          ${prof.resumeUrl ? `
+            <a href="${prof.resumeUrl}" target="_blank" class="btn btn-primary btn-sm" style="box-shadow:0 2px 8px rgba(79,70,229,0.25);">
+              📄 View Full Resume PDF ↗
+            </a>
+          ` : '<span style="font-size:12px;color:var(--gray-500);">No resume uploaded</span>'}
+        </div>
+      </div>
+
+      <!-- Skills -->
+      <div style="margin-bottom:18px;">
+        <div style="font-size:13px;font-weight:700;color:var(--gray-800);margin-bottom:8px;">🛠️ Technical Skills & Competencies</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+          ${skills.length > 0 ? skills.map(s => `
+            <span class="skill-chip" style="background:#e0e7ff;color:#3730a3;border:1px solid #c7d2fe;font-weight:600;font-size:12px;padding:4px 10px;">
+              ${s}
+            </span>
+          `).join('') : '<span style="font-size:12px;color:var(--gray-400);">No specific skills listed</span>'}
+        </div>
+      </div>
+
+      <!-- Bio / Summary -->
+      ${prof.bio ? `
+      <div style="margin-bottom:18px;">
+        <div style="font-size:13px;font-weight:700;color:var(--gray-800);margin-bottom:6px;">📝 Candidate Bio / Summary</div>
+        <div style="font-size:13.5px;color:var(--gray-700);line-height:1.6;background:#f8fafc;padding:12px 16px;border-radius:var(--radius-md);border:1px solid var(--gray-200);">
+          ${prof.bio}
+        </div>
+      </div>
+      ` : ''}
+
+      <!-- Preferences -->
+      <div style="background:#f8fafc;border:1px solid var(--gray-200);border-radius:var(--radius-md);padding:14px;margin-bottom:10px;">
+        <div style="font-size:13px;font-weight:700;color:var(--gray-800);margin-bottom:8px;">🎯 Candidate Job Preferences</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;font-size:12px;color:var(--gray-600);">
+          <div><strong>Locations:</strong> ${prefLocs}</div>
+          <div><strong>Job Types:</strong> ${prefTypes}</div>
+          <div><strong>Target Roles:</strong> ${prefRoles}</div>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('cp-body').innerHTML = bodyHtml;
+
+    // Decision action buttons inside candidate profile dossier
+    const actionsContainer = document.getElementById('cp-decision-actions');
+    actionsContainer.innerHTML = `
+      ${app.status !== 'shortlisted' ? `
+        <button class="btn btn-sm btn-primary" onclick="Recruiter.quickChangeStatus('${app._id}', 'shortlisted', 'Candidate shortlisted after profile review.')">
+          ✨ Shortlist Candidate
+        </button>
+      ` : ''}
+      <button class="btn btn-sm btn-secondary" onclick="Recruiter.closeModal('candidate-profile-modal'); Recruiter.openStatusModal('${app._id}', '${app.status}', '${(stu.name || 'Candidate').replace(/'/g, "\\'")}')">
+        📅 Schedule Interview / Custom Stage
+      </button>
+      ${app.status !== 'selected' ? `
+        <button class="btn btn-sm btn-success" onclick="Recruiter.quickChangeStatus('${app._id}', 'selected', 'Congratulations! Selected with offer.')">
+          🎉 Extend Offer / Select
+        </button>
+      ` : ''}
+      ${app.status !== 'rejected' ? `
+        <button class="btn btn-sm" onclick="Recruiter.quickReject('${app._id}', '${(stu.name || 'Candidate').replace(/'/g, "\\'")}')" style="background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;">
+          ✕ Reject
+        </button>
+      ` : ''}
+    `;
+
+    document.getElementById('candidate-profile-modal').classList.add('open');
+  },
+
+  async quickChangeStatus(appId, targetStatus, feedback = '') {
+    try {
+      const res = await apiFetch(`/recruiter/applications/${appId}/status`, {
+        method: 'PUT',
+        body: JSON.stringify({ status: targetStatus, feedback }),
+      });
+      if (res.success) {
+        showToast(`Candidate stage updated to '${targetStatus.replace('_', ' ').toUpperCase()}'!`, 'success');
+        this.closeModal('candidate-profile-modal');
+        if (this.selectedJobId) {
+          this.viewApplicants(this.selectedJobId);
+        }
+        this.loadMyJobs();
+        this.loadDashboardSummary();
+      }
+    } catch (err) {
+      showToast(err.message, 'danger');
+    }
+  },
+
+  async quickReject(appId, studentName) {
+    if (!confirm(`Are you sure you want to reject the application for "${studentName}"?`)) {
+      return;
+    }
+    this.quickChangeStatus(appId, 'rejected', 'Thank you for your interest. Unfortunately, your application was not selected at this stage.');
   },
 
   openStatusModal(appId, currentStatus, studentName) {
@@ -523,28 +717,24 @@ const Recruiter = {
 
     const statusSelect = document.getElementById('update-status-select');
     const hintEl = document.getElementById('status-transition-hint');
-    const allowed = VALID_TRANSITIONS[currentStatus] || [];
+    const allowed = VALID_TRANSITIONS[currentStatus] || ['shortlisted', 'interview', 'selected', 'rejected', 'under_review'];
 
-    if (allowed.length === 0) {
-      statusSelect.innerHTML = `<option value="">Terminal state (${currentStatus}) – no transitions</option>`;
-      statusSelect.disabled = true;
-      document.getElementById('save-status-submit-btn').disabled = true;
-      hintEl.textContent = 'This application is in a terminal status and cannot be transitioned further.';
-    } else {
-      statusSelect.disabled = false;
-      document.getElementById('save-status-submit-btn').disabled = false;
-      statusSelect.innerHTML = allowed.map((s) => {
-        const labels = {
-          under_review: 'Under Review',
-          shortlisted:  'Shortlisted for Next Round',
-          interview:    'Schedule Interview',
-          selected:     'Select / Offer Extended 🎉',
-          rejected:     'Not Selected (Reject)',
-        };
-        return `<option value="${s}">${labels[s] || s}</option>`;
-      }).join('');
-      hintEl.textContent = `Allowed transitions from '${currentStatus}': ${allowed.join(', ')}`;
-    }
+    statusSelect.disabled = false;
+    document.getElementById('save-status-submit-btn').disabled = false;
+    const stageLabels = {
+      under_review: 'Under Review',
+      shortlisted:  '✨ Shortlisted for Next Round',
+      interview:    '📅 Schedule Interview',
+      selected:     '🎉 Select / Offer Extended',
+      rejected:     '✕ Not Selected (Reject)',
+    };
+
+    const targetStages = ['under_review', 'shortlisted', 'interview', 'selected', 'rejected'].filter(s => s !== currentStatus);
+    statusSelect.innerHTML = targetStages.map((s) => `
+      <option value="${s}">${stageLabels[s] || s}</option>
+    `).join('');
+
+    hintEl.textContent = `Current status: ${currentStatus.replace('_', ' ').toUpperCase()}`;
 
     const interviewGroup = document.getElementById('interview-schedule-fields');
     const toggleInterview = () => {

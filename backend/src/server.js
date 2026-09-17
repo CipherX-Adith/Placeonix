@@ -9,7 +9,13 @@ const errorHandler = require('./middleware/errorHandler');
 dotenv.config();
 
 // Initialize MongoDB connection
-connectDB();
+connectDB().then(() => {
+  const Job = require('./models/Job');
+  Job.updateMany(
+    {},
+    { $set: { eligiblePassingYears: [2024, 2025, 2026, 2027, 2028, 2029, 2030] } }
+  ).catch(() => {});
+});
 
 const app = express();
 

@@ -14,7 +14,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css" />
   <style>
-    /* ── PLACEONIX PROFESSIONAL NETWORK LANDING SYSTEM (LINKEDIN INSPIRED & ELEVATED) ── */
+    /* ── PLACEONIX PROFESSIONAL NETWORK LANDING SYSTEM (FLUID RESPONSIVE) ── */
     :root {
       --font-display: 'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif;
       --navy-950: #07101f;
@@ -35,9 +35,22 @@
       --amber-gold: #b25e02;
     }
 
-    * { box-sizing: border-box; }
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      box-sizing: border-box;
+      -webkit-text-size-adjust: 100%;
+      overflow-x: hidden;
+      width: 100%;
+    }
+
     body {
       margin: 0;
+      padding: 0;
+      width: 100%;
+      max-width: 100vw;
       background: #ffffff;
       font-family: var(--font-display);
       color: var(--text-main);
@@ -49,46 +62,43 @@
     .lx-nav {
       background: #ffffff;
       border-bottom: 1px solid #e8ebeb;
-      height: 80px;
+      height: 72px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 clamp(16px, 5vw, 80px);
+      padding: 0 clamp(12px, 4vw, 64px);
       position: sticky;
       top: 0;
       z-index: 250;
       box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+      width: 100%;
+      box-sizing: border-box;
     }
+
     .lx-nav-left {
       display: flex;
       align-items: center;
-      gap: 32px;
+      gap: 24px;
+      min-width: 0;
+      flex-shrink: 1;
     }
+
     .lx-logo {
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      gap: 10px;
       text-decoration: none;
+      flex-shrink: 0;
     }
-    .lx-logo-icon {
-      width: 38px;
+
+    .lx-logo-img {
       height: 38px;
-      background: #0a66c2;
-      color: #ffffff;
-      border-radius: 8px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 800;
-      font-size: 22px;
-      box-shadow: 0 4px 12px rgba(10,102,194,0.25);
+      width: auto;
+      max-width: 180px;
+      object-fit: contain;
+      display: block;
+      transition: height 0.2s ease, max-width 0.2s ease;
     }
-    .lx-logo-text {
-      font-size: 24px;
-      font-weight: 800;
-      color: #0a66c2;
-      letter-spacing: -0.7px;
-    }
+
     .lx-logo-tag {
       font-size: 11px;
       font-weight: 700;
@@ -98,21 +108,23 @@
       border-radius: 6px;
       border: 1px solid #e2e8f0;
       display: none;
+      white-space: nowrap;
     }
     @media (min-width: 990px) { .lx-logo-tag { display: inline-block; } }
 
-    /* Nav Links & Action */
+    /* Nav Links */
     .lx-nav-menu {
       display: none;
       align-items: center;
-      gap: 24px;
+      gap: 20px;
     }
     @media (min-width: 920px) { .lx-nav-menu { display: flex; } }
+
     .lx-nav-link {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
       color: #56687a;
       text-decoration: none;
       font-size: 12px;
@@ -122,8 +134,8 @@
       padding: 4px 6px;
     }
     .lx-nav-link svg {
-      width: 22px;
-      height: 22px;
+      width: 20px;
+      height: 20px;
       stroke-width: 1.75;
       transition: stroke 0.15s;
     }
@@ -132,18 +144,22 @@
     }
     .lx-nav-divider {
       width: 1px;
-      height: 32px;
+      height: 28px;
       background: #e2e8f0;
       margin: 0 4px;
     }
+
+    /* Action Buttons */
     .lx-nav-actions {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
+      flex-shrink: 0;
     }
+
     .lx-btn-join-nav {
-      padding: 10px 22px;
-      font-size: 15px;
+      padding: 8px 18px;
+      font-size: 14px;
       font-weight: 700;
       color: #0a66c2;
       background: #ffffff;
@@ -152,25 +168,36 @@
       cursor: pointer;
       transition: all 0.2s ease;
       text-decoration: none;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
     .lx-btn-join-nav:hover {
       background: rgba(10, 102, 194, 0.08);
       box-shadow: inset 0 0 0 1px #0a66c2;
     }
+
     .lx-btn-signin-nav {
-      padding: 10px 24px;
-      font-size: 15px;
+      padding: 8px 20px;
+      font-size: 14px;
       font-weight: 700;
       color: #ffffff;
       background: #0a66c2;
-      border: none;
+      border: 1.5px solid #0a66c2;
       border-radius: 28px;
       cursor: pointer;
       box-shadow: 0 4px 12px rgba(10,102,194,0.25);
       transition: all 0.2s ease;
+      text-decoration: none;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
     .lx-btn-signin-nav:hover {
       background: #004182;
+      border-color: #004182;
       transform: translateY(-1px);
     }
 
@@ -185,6 +212,7 @@
       gap: 5px;
     }
     @media (max-width: 919px) { .lx-hamburger { display: flex; } }
+
     .lx-hamburger span {
       width: 22px;
       height: 2px;
@@ -200,22 +228,23 @@
     .lx-mobile-drawer {
       display: none;
       position: fixed;
-      top: 72px;
+      top: 60px;
       left: 0;
       right: 0;
       bottom: 0;
       background: #ffffff;
       z-index: 240;
-      padding: 24px 20px;
+      padding: 20px 16px;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
       border-top: 1px solid #e2e8f0;
-      animation: fadeIn 0.2s ease;
+      overflow-y: auto;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
     }
     .lx-mobile-drawer.open { display: flex; }
     .lx-mobile-item {
-      padding: 12px 16px;
-      font-size: 16px;
+      padding: 12px 14px;
+      font-size: 15px;
       font-weight: 600;
       color: #334155;
       text-decoration: none;
@@ -229,44 +258,96 @@
       color: #0a66c2;
     }
 
+    /* ── HEADER NAVBAR RESPONSIVE QUERIES ── */
+    @media (max-width: 600px) {
+      .lx-nav {
+        height: 60px;
+        padding: 0 12px;
+      }
+      .lx-logo-img {
+        height: 30px;
+        max-width: 135px;
+      }
+      .lx-nav-actions {
+        gap: 6px;
+      }
+      .lx-btn-join-nav {
+        padding: 6px 12px;
+        font-size: 13px;
+        border-width: 1px;
+      }
+      .lx-btn-signin-nav {
+        padding: 6px 14px;
+        font-size: 13px;
+        border-width: 1px;
+      }
+    }
+
+    @media (max-width: 380px) {
+      .lx-nav {
+        padding: 0 8px;
+      }
+      .lx-logo-img {
+        height: 26px;
+        max-width: 110px;
+      }
+      .lx-nav-actions {
+        gap: 4px;
+      }
+      .lx-btn-join-nav {
+        padding: 5px 8px;
+        font-size: 12px;
+      }
+      .lx-btn-signin-nav {
+        padding: 5px 10px;
+        font-size: 12px;
+      }
+    }
+
     /* ── LIVE CAMPUS WIRE TICKER ── */
     .lx-ticker {
       background: #0a1629;
       color: #cbd5e1;
-      height: 40px;
+      height: 38px;
       display: flex;
       align-items: center;
       overflow: hidden;
-      padding: 0 clamp(16px, 5vw, 80px);
+      padding: 0 clamp(12px, 4vw, 64px);
       font-size: 12px;
       border-bottom: 1px solid #1e293b;
+      width: 100%;
+      box-sizing: border-box;
     }
     .lx-ticker-badge {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       color: #38bdf8;
       font-weight: 700;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.04em;
       text-transform: uppercase;
       font-size: 11px;
-      padding-right: 20px;
+      padding-right: 12px;
       flex-shrink: 0;
       border-right: 1px solid #334155;
+      white-space: nowrap;
     }
     .lx-ticker-pulse {
-      width: 8px;
-      height: 8px;
+      width: 7px;
+      height: 7px;
       background: #38bdf8;
       border-radius: 50%;
       box-shadow: 0 0 0 3px rgba(56,189,248,0.25);
       animation: pulse 2s infinite;
     }
     @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
     .lx-ticker-wrap {
       overflow: hidden;
       white-space: nowrap;
-      margin-left: 20px;
+      margin-left: 12px;
+      flex-grow: 1;
+      min-width: 0;
     }
     .lx-ticker-text {
       display: inline-block;
@@ -277,7 +358,7 @@
       100% { transform: translateX(-50%); }
     }
     .lx-ticker-text span {
-      margin-right: 48px;
+      margin-right: 36px;
       font-weight: 500;
     }
     .lx-ticker-text strong {
@@ -285,74 +366,102 @@
       font-weight: 700;
     }
 
-    /* ── HERO SECTION (LINKEDIN EXACT COMPOSITION & VIBE) ── */
+    @media (max-width: 480px) {
+      .lx-ticker {
+        height: 34px;
+        padding: 0 10px;
+        font-size: 11px;
+      }
+      .lx-ticker-badge {
+        font-size: 10px;
+        padding-right: 8px;
+        gap: 4px;
+      }
+      .lx-ticker-wrap {
+        margin-left: 8px;
+      }
+    }
+
+    /* ── HERO SECTION ── */
     .lx-hero-wrap {
       background: #ffffff;
-      padding: clamp(32px, 5vw, 64px) clamp(16px, 5vw, 80px);
+      padding: clamp(28px, 4vw, 64px) clamp(12px, 4vw, 64px);
       border-bottom: 1px solid #eef2f6;
+      overflow: hidden;
+      width: 100%;
+      box-sizing: border-box;
     }
     .lx-hero {
       max-width: 1240px;
       margin: 0 auto;
       display: grid;
       grid-template-columns: 1fr;
-      gap: 48px;
+      gap: 36px;
       align-items: center;
+      width: 100%;
+      box-sizing: border-box;
     }
     @media (min-width: 980px) {
       .lx-hero {
         grid-template-columns: 1.08fr 0.92fr;
-        gap: 64px;
-        min-height: 520px;
+        gap: 56px;
+        min-height: 500px;
       }
     }
 
     .lx-hero-left {
       max-width: 540px;
+      width: 100%;
+      box-sizing: border-box;
     }
     .lx-hero-title {
       font-family: var(--font-display);
-      font-size: clamp(34px, 4.4vw, 56px);
+      font-size: clamp(28px, 7vw, 54px);
       line-height: 1.15;
       font-weight: 800;
       color: #191919;
-      letter-spacing: -1.6px;
+      letter-spacing: -1.2px;
       margin: 0 0 14px 0;
+      word-break: break-word;
+      overflow-wrap: break-word;
     }
     .lx-hero-subtitle {
-      font-size: clamp(15px, 1.3vw, 18px);
+      font-size: clamp(14px, 3.8vw, 17px);
       line-height: 1.55;
       color: #56687a;
-      margin: 0 0 28px 0;
+      margin: 0 0 24px 0;
       font-weight: 400;
     }
 
-    /* ── LINKEDIN AUTH STACK IN HERO ── */
+    /* Auth Stack in Hero */
     .lx-hero-auth-box {
       display: flex;
       flex-direction: column;
       gap: 12px;
       max-width: 440px;
+      width: 100%;
+      box-sizing: border-box;
     }
     
-    /* Google SSO Pill Button (Prominent) */
     .lx-btn-google-pill {
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 12px;
       width: 100%;
-      height: 52px;
+      max-width: 100%;
+      height: 50px;
       background: #ffffff;
       border: 1.5px solid #cbd5e1;
       border-radius: 28px;
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 700;
       color: #191919;
       cursor: pointer;
       box-shadow: 0 2px 6px rgba(0,0,0,0.04);
       transition: all 0.2s ease;
       text-decoration: none;
+      box-sizing: border-box;
     }
     .lx-btn-google-pill:hover {
       background: #f8fafc;
@@ -361,28 +470,29 @@
       transform: translateY(-1px);
     }
     .lx-btn-google-pill svg {
-      width: 22px;
-      height: 22px;
+      width: 20px;
+      height: 20px;
       flex-shrink: 0;
     }
 
-    /* Email Sign In Pill Button */
     .lx-btn-email-pill {
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 10px;
       width: 100%;
-      height: 52px;
+      max-width: 100%;
+      height: 50px;
       background: #ffffff;
       border: 1.5px solid #191919;
       border-radius: 28px;
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 700;
       color: #191919;
       cursor: pointer;
       transition: all 0.2s ease;
       text-decoration: none;
+      box-sizing: border-box;
     }
     .lx-btn-email-pill:hover {
       background: rgba(0,0,0,0.04);
@@ -390,13 +500,12 @@
       transform: translateY(-1px);
     }
 
-    /* Terms Disclaimer */
     .lx-auth-disclaimer {
       font-size: 12px;
       line-height: 1.5;
       color: #64748b;
       margin-top: 4px;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
     .lx-auth-disclaimer a {
       color: #0a66c2;
@@ -407,11 +516,10 @@
       text-decoration: underline;
     }
 
-    /* "New to Placeonix? Join now" */
     .lx-join-prompt {
-      font-size: 16px;
+      font-size: 15px;
       color: #191919;
-      margin-top: 8px;
+      margin-top: 6px;
     }
     .lx-join-prompt a {
       color: #0a66c2;
@@ -423,28 +531,33 @@
       text-decoration: underline;
     }
 
-    /* ── HERO RIGHT: EDITORIAL CARTOON ILLUSTRATION (DRAWN SEAMLESSLY ON CANVAS) ── */
+    /* Hero Right Column */
     .lx-hero-right {
       position: relative;
       display: flex;
       justify-content: center;
       align-items: center;
       padding: 10px 0;
+      width: 100%;
+      max-width: 100%;
+      box-sizing: border-box;
+      overflow: hidden;
     }
     .lx-hero-aura {
       position: absolute;
-      width: 520px;
-      height: 520px;
+      width: 480px;
+      height: 480px;
+      max-width: 90vw;
+      max-height: 90vw;
       border-radius: 50%;
       background: radial-gradient(circle, rgba(232, 243, 255, 0.85) 0%, rgba(243, 248, 255, 0.4) 65%, rgba(255, 255, 255, 0) 100%);
       z-index: 0;
       pointer-events: none;
-      transform: translate(10px, 10px);
     }
     .lx-cartoon-frame {
       position: relative;
       width: 100%;
-      max-width: 580px;
+      max-width: 520px;
       background: transparent;
       border: none;
       box-shadow: none;
@@ -455,73 +568,12 @@
     }
     .lx-cartoon-img {
       width: 100%;
+      max-width: 100%;
       height: auto;
       display: block;
       object-fit: contain;
-      filter: drop-shadow(0 20px 35px rgba(10, 22, 41, 0.04));
+      filter: drop-shadow(0 15px 30px rgba(10, 22, 41, 0.05));
       background: transparent;
-    }
-
-    /* Floating Micro Cards Around the Cartoon */
-    .lx-micro-badge-top {
-      position: absolute;
-      top: 18px;
-      left: 18px;
-      background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(12px);
-      border: 1px solid rgba(226, 232, 240, 0.9);
-      border-radius: 14px;
-      padding: 10px 14px;
-      box-shadow: 0 10px 24px rgba(0,0,0,0.08);
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      z-index: 2;
-      animation: floatBadge 4s ease-in-out infinite;
-    }
-    @keyframes floatBadge {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-6px); }
-    }
-    .lx-badge-icon-wrap {
-      width: 34px;
-      height: 34px;
-      border-radius: 8px;
-      background: #e8f3ff;
-      color: #0a66c2;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 800;
-      font-size: 15px;
-    }
-    .lx-badge-text-main {
-      font-size: 13px;
-      font-weight: 700;
-      color: #0f172a;
-      line-height: 1.2;
-    }
-    .lx-badge-text-sub {
-      font-size: 11px;
-      font-weight: 600;
-      color: #057642;
-    }
-
-    .lx-micro-badge-bot {
-      position: absolute;
-      bottom: 18px;
-      right: 18px;
-      background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(12px);
-      border: 1px solid rgba(226, 232, 240, 0.9);
-      border-radius: 14px;
-      padding: 10px 14px;
-      box-shadow: 0 10px 24px rgba(0,0,0,0.08);
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      z-index: 2;
-      animation: floatBadge 4s ease-in-out infinite 2s;
     }
 
     /* ── STATS SECTION ── */
@@ -529,85 +581,96 @@
       background: #fafbfd;
       border-top: 1px solid #eef2f6;
       border-bottom: 1px solid #eef2f6;
-      padding: 44px clamp(16px, 5vw, 80px);
+      padding: 36px clamp(12px, 4vw, 64px);
+      width: 100%;
+      box-sizing: border-box;
     }
     .lx-stats-grid {
       max-width: 1200px;
       margin: 0 auto;
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 24px;
+      gap: 16px;
+      width: 100%;
+      box-sizing: border-box;
     }
     @media (min-width: 768px) {
       .lx-stats-grid {
         grid-template-columns: repeat(4, 1fr);
+        gap: 24px;
       }
     }
     .lx-stat-item {
       text-align: left;
-      padding: 16px 20px;
+      padding: 14px 16px;
       border-left: 3.5px solid #0a66c2;
       background: #ffffff;
-      border-radius: 0 14px 14px 0;
+      border-radius: 0 12px 12px 0;
       box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+      box-sizing: border-box;
     }
     .lx-stat-number {
       font-family: var(--font-display);
-      font-size: clamp(28px, 3vw, 36px);
+      font-size: clamp(22px, 3.5vw, 34px);
       font-weight: 800;
       color: #0a1629;
       line-height: 1.1;
       margin-bottom: 4px;
     }
     .lx-stat-label {
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 600;
       color: #64748b;
+      line-height: 1.3;
     }
 
-    /* ── EXPLORE OPPORTUNITIES PILLS (LINKEDIN STYLE) ── */
+    /* ── EXPLORE OPPORTUNITIES PILLS ── */
     .lx-topics-section {
-      padding: 72px clamp(16px, 5vw, 80px);
+      padding: clamp(40px, 6vw, 72px) clamp(12px, 4vw, 64px);
       max-width: 1200px;
       margin: 0 auto;
+      width: 100%;
+      box-sizing: border-box;
     }
     .lx-section-head {
-      margin-bottom: 36px;
+      margin-bottom: 28px;
       text-align: left;
     }
     .lx-section-head h2 {
       font-family: var(--font-display);
-      font-size: clamp(26px, 3.2vw, 38px);
+      font-size: clamp(24px, 4.5vw, 36px);
       font-weight: 800;
       color: #191919;
-      letter-spacing: -0.8px;
+      letter-spacing: -0.6px;
       margin: 0 0 10px;
     }
     .lx-section-head p {
-      font-size: 16px;
+      font-size: clamp(14px, 3.2vw, 16px);
       color: #56687a;
       margin: 0;
+      line-height: 1.5;
     }
 
     .lx-topic-pills {
       display: flex;
       flex-wrap: wrap;
-      gap: 12px;
-      margin-bottom: 48px;
+      gap: 10px;
+      margin-bottom: 40px;
     }
     .lx-pill-btn {
       background: #ffffff;
       border: 1.5px solid #cbd5e1;
       color: #334155;
-      padding: 12px 22px;
+      padding: 10px 18px;
       border-radius: 30px;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 600;
       cursor: pointer;
       transition: all 0.2s ease;
       display: inline-flex;
       align-items: center;
       gap: 8px;
+      box-sizing: border-box;
     }
     .lx-pill-btn:hover {
       border-color: #0a66c2;
@@ -615,92 +678,105 @@
       background: #f0f7ff;
       transform: translateY(-2px);
     }
+    @media (max-width: 480px) {
+      .lx-pill-btn {
+        padding: 8px 14px;
+        font-size: 13px;
+        width: 100%;
+        justify-content: flex-start;
+      }
+    }
 
     /* ── 3-WAY STAKEHOLDER CARDS ── */
     .lx-cards-grid {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 28px;
+      gap: 20px;
+      width: 100%;
+      box-sizing: border-box;
     }
     @media (min-width: 880px) {
       .lx-cards-grid {
         grid-template-columns: repeat(3, 1fr);
+        gap: 28px;
       }
     }
     .lx-card {
       background: #ffffff;
-      border-radius: 20px;
+      border-radius: 18px;
       border: 1.5px solid #e2e8f0;
-      padding: 32px 26px;
+      padding: clamp(20px, 4vw, 32px);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       box-shadow: 0 4px 16px rgba(0,0,0,0.03);
       transition: all 0.25s ease;
+      box-sizing: border-box;
     }
     .lx-card:hover {
       box-shadow: 0 18px 36px rgba(10,102,194,0.12);
       border-color: #93c5fd;
-      transform: translateY(-5px);
+      transform: translateY(-4px);
     }
     .lx-card-icon {
-      width: 52px;
-      height: 52px;
-      border-radius: 14px;
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 24px;
-      margin-bottom: 22px;
+      font-size: 22px;
+      margin-bottom: 18px;
     }
     .lx-card-title {
       font-family: var(--font-display);
-      font-size: 22px;
+      font-size: clamp(18px, 3.5vw, 22px);
       font-weight: 800;
       color: #0f172a;
-      margin: 0 0 10px;
+      margin: 0 0 8px;
     }
     .lx-card-desc {
-      font-size: 14px;
-      line-height: 1.6;
+      font-size: 13.5px;
+      line-height: 1.55;
       color: #64748b;
-      margin: 0 0 22px;
+      margin: 0 0 20px;
       flex-grow: 1;
     }
     .lx-card-points {
       list-style: none;
       padding: 0;
-      margin: 0 0 28px;
+      margin: 0 0 24px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
-      font-size: 13.5px;
+      gap: 10px;
+      font-size: 13px;
       color: #334155;
       font-weight: 500;
     }
     .lx-card-points li {
       display: flex;
       align-items: center;
-      gap: 9px;
+      gap: 8px;
     }
     .lx-card-points svg {
-      width: 17px;
-      height: 17px;
+      width: 16px;
+      height: 16px;
       color: #0a66c2;
       flex-shrink: 0;
     }
     .lx-card-btn {
       width: 100%;
-      padding: 13px;
-      border-radius: 12px;
+      padding: 12px;
+      border-radius: 10px;
       font-weight: 700;
-      font-size: 15px;
+      font-size: 14px;
       text-align: center;
       cursor: pointer;
       border: 1.5px solid #0a66c2;
       background: transparent;
       color: #0a66c2;
       transition: all 0.2s ease;
+      box-sizing: border-box;
     }
     .lx-card:hover .lx-card-btn {
       background: #0a66c2;
@@ -711,40 +787,45 @@
     .lx-footer {
       background: #f3f2ef;
       border-top: 1px solid #e5e7eb;
-      padding: 56px clamp(16px, 5vw, 80px) 32px;
+      padding: clamp(36px, 5vw, 56px) clamp(12px, 4vw, 64px) 24px;
+      width: 100%;
+      box-sizing: border-box;
     }
     .lx-footer-inner {
       max-width: 1200px;
       margin: 0 auto;
       display: grid;
       grid-template-columns: 1fr;
-      gap: 36px;
-      margin-bottom: 40px;
+      gap: 28px;
+      margin-bottom: 32px;
+      width: 100%;
+      box-sizing: border-box;
     }
     @media (min-width: 768px) {
       .lx-footer-inner {
-        grid-template-columns: 2fr 1fr 1fr 1fr;
+        grid-template-columns: 2fr 1fr 1fr;
+        gap: 36px;
       }
     }
     .lx-footer-brand p {
-      font-size: 13.5px;
+      font-size: 13px;
       color: #56687a;
-      line-height: 1.6;
+      line-height: 1.55;
       max-width: 340px;
-      margin-top: 14px;
+      margin-top: 12px;
     }
     .lx-footer-col h5 {
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 700;
       color: #0f172a;
-      margin: 0 0 16px;
+      margin: 0 0 14px;
     }
     .lx-footer-col a {
       display: block;
       color: #56687a;
       text-decoration: none;
       font-size: 13px;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
       transition: color 0.15s;
     }
     .lx-footer-col a:hover {
@@ -753,7 +834,7 @@
     .lx-footer-bottom {
       max-width: 1200px;
       margin: 0 auto;
-      padding-top: 24px;
+      padding-top: 20px;
       border-top: 1px solid #e2e8f0;
       display: flex;
       flex-wrap: wrap;
@@ -761,7 +842,7 @@
       align-items: center;
       font-size: 12px;
       color: #94a3b8;
-      gap: 12px;
+      gap: 10px;
     }
   </style>
 </head>
@@ -770,8 +851,8 @@
   <!-- Top Navigation (LinkedIn Style) -->
   <nav class="lx-nav" id="lx-nav">
     <div class="lx-nav-left">
-      <a class="lx-logo" href="/" style="display: inline-flex; align-items: center; text-decoration: none;">
-        <img src="images/placeonix-logo-v2.png" alt="Placeonix – CONNECT • MATCH • GROW" style="height: 44px; width: auto; max-width: 210px; object-fit: contain; display: block;" />
+      <a class="lx-logo" href="/" aria-label="Placeonix Home">
+        <img src="images/placeonix-logo-v2.png" alt="Placeonix – CONNECT • MATCH • GROW" class="lx-logo-img" />
       </a>
     </div>
 
@@ -790,8 +871,8 @@
 
     <!-- Right Action Pill Buttons -->
     <div class="lx-nav-actions">
-      <a href="signup.html" class="lx-btn-join-nav" style="display:inline-flex;align-items:center;text-decoration:none;">Join now</a>
-      <a href="login.html" class="lx-btn-signin-nav" style="display:inline-flex;align-items:center;text-decoration:none;">Log in</a>
+      <a href="signup.html" class="lx-btn-join-nav">Join now</a>
+      <a href="login.html" class="lx-btn-signin-nav">Log in</a>
       <button class="lx-hamburger" id="hamburger-btn" aria-label="Toggle menu" onclick="toggleMobileMenu()">
         <span></span><span></span><span></span>
       </button>
@@ -963,8 +1044,8 @@
   <footer class="lx-footer">
     <div class="lx-footer-inner">
       <div class="lx-footer-brand">
-        <a class="lx-logo" href="/" style="display: inline-flex; align-items: center; text-decoration: none;">
-          <img src="images/placeonix-logo-v2.png" alt="Placeonix – CONNECT • MATCH • GROW" style="height: 40px; width: auto; max-width: 190px; object-fit: contain; display: block;" />
+        <a class="lx-logo" href="/" aria-label="Placeonix Home" style="display: inline-flex; align-items: center; text-decoration: none;">
+          <img src="images/placeonix-logo-v2.png" alt="Placeonix – CONNECT • MATCH • GROW" class="lx-logo-img" />
         </a>
         <p>The next-generation campus recruitment platform empowering universities, enterprise recruiters, and graduates to build meaningful career journeys.</p>
       </div>
@@ -1023,13 +1104,13 @@
           <div id="modal-student-fields">
             <div class="form-group" style="position:relative;">
               <label class="form-label">College / Institution *</label>
-              <input type="text" id="modal-student-college" class="form-control" placeholder="Search your college..." value="GLA University, Mathura" />
+              <input type="text" id="modal-student-college" class="form-control" placeholder="e.g. GLA University, IIT Delhi" />
             </div>
 
             <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:var(--space-3);">
               <div class="form-group" style="margin-bottom:0;">
                 <label class="form-label">Roll Number *</label>
-                <input type="text" id="modal-student-rollno" class="form-control" placeholder="22CS045" />
+                <input type="text" id="modal-student-rollno" class="form-control" placeholder="e.g. 22CS045" />
               </div>
               <div class="form-group" style="margin-bottom:0;">
                 <label class="form-label">Branch *</label>
@@ -1047,10 +1128,14 @@
             <div class="form-group">
               <label class="form-label">Graduation Year *</label>
               <select id="modal-student-gradyear" class="form-control">
+                <option value="2023">2023 Batch</option>
+                <option value="2024">2024 Batch</option>
                 <option value="2025">2025 Batch</option>
-                <option value="2026" selected>2026 Batch</option>
+                <option value="2026" selected>2026 Batch (Current)</option>
                 <option value="2027">2027 Batch</option>
                 <option value="2028">2028 Batch</option>
+                <option value="2029">2029 Batch</option>
+                <option value="2030">2030 Batch</option>
               </select>
             </div>
           </div>
@@ -1082,7 +1167,7 @@
           <div id="modal-admin-fields" style="display:none;">
             <div class="form-group">
               <label class="form-label">Institution *</label>
-              <input type="text" id="modal-admin-institution" class="form-control" placeholder="e.g. GLA University, Mathura" value="GLA University, Mathura" />
+              <input type="text" id="modal-admin-institution" class="form-control" placeholder="e.g. National Institute of Technology" />
             </div>
             <div class="form-group">
               <label class="form-label">Employee / Staff ID *</label>
@@ -1167,8 +1252,8 @@
     </div>
   </div>
 
-  <div id="toast-container"></div>
-
+  <!-- Google Identity Services SDK -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="js/config.js"></script>
   <script src="js/api.js"></script>
   <script src="js/auth.js"></script>
@@ -1321,30 +1406,24 @@
       if (el) el.type = el.type === 'password' ? 'text' : 'password';
     }
 
-    async function handleModalGoogleAuth() {
-      const role = currentAuthRole;
-      let email = (document.getElementById('modal-auth-email')?.value || '').trim();
-      let name = (document.getElementById('modal-auth-name')?.value || '').trim();
+    function handleGoogleSignIn() {
+      Auth.triggerGoogleLogin({
+        role: currentAuthRole || 'student',
+      });
+    }
 
-      if (!email) {
-        if (role === 'recruiter') email = 'recruiter.google@placeonix.com';
-        else if (role === 'admin') email = 'admin@placeonix.edu';
-        else email = 'rahul.sharma@placeonix.edu';
-      }
-
-      showToast(`Signing in via Google (${role.toUpperCase()})...`, 'info');
-      try {
-        await Auth.loginWithGoogle({
-          email,
-          name: name || email.split('@')[0],
-          role,
+    function handleModalGoogleAuth() {
+      Auth.triggerGoogleLogin({
+        role: currentAuthRole || 'student',
+        extraPayload: {
+          name: (document.getElementById('modal-auth-name')?.value || '').trim(),
           college: document.getElementById('modal-student-college')?.value || 'GLA University, Mathura',
-          rollNo: document.getElementById('modal-student-rollno')?.value || '22CS045',
+          rollNo: document.getElementById('modal-student-rollno')?.value || '',
           branch: document.getElementById('modal-student-branch')?.value || 'Computer Science and Engineering',
           graduationYear: Number(document.getElementById('modal-student-gradyear')?.value || 2026),
-          companyName: document.getElementById('modal-recruiter-company')?.value || 'Google Partner',
-        });
-      } catch (err) {}
+          companyName: (document.getElementById('modal-recruiter-company')?.value || '').trim(),
+        },
+      });
     }
 
     // Modal Form Submit

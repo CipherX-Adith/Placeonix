@@ -327,9 +327,16 @@ const Admin = {
               ${
                 u.role !== 'admin'
                   ? `
-                <button class="btn btn-sm ${u.isActive ? 'btn-secondary' : 'btn-primary'}" onclick="Admin.toggleUser('${u._id}')" style="${u.isActive ? 'color:var(--danger);' : ''}">
-                  ${u.isActive ? 'Deactivate' : 'Activate'}
-                </button>
+                <div style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                  <button class="btn btn-sm ${u.isActive ? 'btn-secondary' : 'btn-primary'}" onclick="Admin.toggleUser('${u._id}')" style="${u.isActive ? 'color:var(--danger);' : ''}">
+                    ${u.isActive ? 'Deactivate' : 'Activate'}
+                  </button>
+                  ${!u.isActive ? `
+                    <button class="btn btn-sm" onclick="Admin.deleteUser('${u._id}', '${(u.name || 'User').replace(/'/g, "\\'")}')" style="background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;padding:4px 8px;font-weight:600;" title="Permanently delete this deactivated account">
+                      🗑️ Delete
+                    </button>
+                  ` : ''}
+                </div>
               `
                   : '<span style="font-size: var(--text-xs); color: var(--gray-400);">Protected</span>'
               }
@@ -353,6 +360,26 @@ const Admin = {
         showToast(res.message, 'info');
         this.loadUsers();
         this.loadAnalytics();
+      }
+    } catch (err) {
+      showToast(err.message, 'danger');
+    }
+  },
+
+  async deleteUser(userId, userName) {
+    if (!confirm(`Are you sure you want to permanently delete the deactivated account for "${userName}"?\n\n⚠️ Warning: This action is irreversible and will permanently remove their profile and all associated placement data.`)) {
+      return;
+    }
+    try {
+      const res = await apiFetch(`/admin/users/${userId}`, {
+        method: 'DELETE',
+      });
+      if (res.success) {
+        showToast(res.message || `User '${userName}' was permanently deleted.`, 'success');
+        this.loadUsers();
+        this.loadAnalytics();
+      } else {
+        showToast(res.message || 'Failed to delete user account', 'danger');
       }
     } catch (err) {
       showToast(err.message, 'danger');

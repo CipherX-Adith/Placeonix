@@ -11,7 +11,7 @@ const studentProfileSchema = new mongoose.Schema(
     college: {
       type: String,
       trim: true,
-      default: 'GLA University, Mathura',
+      default: '',
     },
     rollNo: {
       type: String,

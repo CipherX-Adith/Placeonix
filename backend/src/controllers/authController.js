@@ -3,6 +3,12 @@ const StudentProfile = require('../models/StudentProfile');
 const RecruiterProfile = require('../models/RecruiterProfile');
 const Company = require('../models/Company');
 const jwt = require('jsonwebtoken');
+const { OAuth2Client } = require('google-auth-library');
+
+const googleClient = new OAuth2Client(
+  process.env.GOOGLE_CLIENT_ID ||
+    '153447527473-6paj166mufet720lavto023bs84husnb.apps.googleusercontent.com'
+);
 
 // Generate JWT token
 const sendTokenResponse = (user, statusCode, res, message = 'Success', extra = {}) => {
@@ -94,8 +100,8 @@ exports.register = async (req, res, next) => {
       college: selectedCollege,
       staffId: staffId || '',
       designation: designation || (validRole === 'admin' ? 'Placement Officer' : ''),
-      isEmailVerified: false,
-      emailVerificationCode: verificationCode,
+      isEmailVerified: true,
+      emailVerificationCode: '',
       termsAccepted: termsAccepted !== undefined ? Boolean(termsAccepted) : true,
     });
 
@@ -142,11 +148,7 @@ exports.register = async (req, res, next) => {
       user,
       201,
       res,
-      'Account created successfully! Verification code sent.',
-      {
-        verificationCode, // sent for smooth interactive demo
-        verificationEmail: user.email,
-      }
+      'Account created successfully! Welcome to Placeonix.'
     );
   } catch (error) {
     next(error);
@@ -386,8 +388,7 @@ exports.updatePassword = async (req, res, next) => {
 exports.googleAuth = async (req, res, next) => {
   try {
     const {
-      email,
-      name,
+      credential,
       role = 'student',
       college,
       rollNo,
@@ -401,10 +402,39 @@ exports.googleAuth = async (req, res, next) => {
       staffId,
     } = req.body;
 
+    let email = req.body.email;
+    let name = req.body.name;
+    let googleId = null;
+    let avatarUrl = null;
+
+    // Verify Google ID token if provided
+    if (credential) {
+      try {
+        const ticket = await googleClient.verifyIdToken({
+          idToken: credential,
+          audience: [
+            process.env.GOOGLE_CLIENT_ID ||
+              '153447527473-6paj166mufet720lavto023bs84husnb.apps.googleusercontent.com',
+          ],
+        });
+        const payload = ticket.getPayload();
+        email = payload.email;
+        name = payload.name;
+        googleId = payload.sub;
+        avatarUrl = payload.picture;
+      } catch (verifyErr) {
+        console.error('Google ID token verification failed:', verifyErr.message);
+        return res.status(401).json({
+          success: false,
+          message: `Google authentication failed: ${verifyErr.message}`,
+        });
+      }
+    }
+
     if (!email) {
       return res.status(400).json({
         success: false,
-        message: 'Google profile email is required.',
+        message: 'Google email could not be retrieved.',
       });
     }
 
@@ -474,8 +504,11 @@ exports.googleAuth = async (req, res, next) => {
       });
     }
 
-    sendTokenResponse(user, 200, res, `Signed in with Google as ${user.name}`);
+    sendTokenResponse(user, 200, res, `Signed in with Google as ${user.name}`, {
+      avatarUrl,
+    });
   } catch (error) {
     next(error);
   }
 };
+

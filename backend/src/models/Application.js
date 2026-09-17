@@ -2,13 +2,13 @@ const mongoose = require('mongoose');
 
 // Valid state machine transitions
 const VALID_TRANSITIONS = {
-  applied:            ['under_review', 'rejected', 'withdrawn'],
-  under_review:       ['shortlisted', 'rejected'],
-  shortlisted:        ['interview', 'rejected'],
-  interview:          ['selected', 'rejected'],
-  selected:           [],    // terminal
-  rejected:           [],    // terminal
-  withdrawn:          [],    // terminal
+  applied:            ['under_review', 'shortlisted', 'interview', 'selected', 'rejected', 'withdrawn'],
+  under_review:       ['shortlisted', 'interview', 'selected', 'rejected'],
+  shortlisted:        ['interview', 'selected', 'rejected', 'under_review'],
+  interview:          ['selected', 'shortlisted', 'rejected'],
+  selected:           ['shortlisted', 'interview', 'rejected'],
+  rejected:           ['under_review', 'shortlisted', 'interview'],
+  withdrawn:          [],
 };
 
 const applicationSchema = new mongoose.Schema(

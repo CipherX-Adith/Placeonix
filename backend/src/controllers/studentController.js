@@ -14,6 +14,58 @@ const User = require('../models/User');
    Preferences   10%  – Location + jobType + role preference match
    Experience    10%  – Stub: partial credit based on skills count (improves later)
    ========================================================= */
+const isBranchMatch = (studentBranch, eligibleBranches) => {
+  if (!eligibleBranches || eligibleBranches.length === 0) return true;
+  if (!studentBranch) return true;
+
+  const clean = (s) => (s || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]/g, '');
+  const sNorm = clean(studentBranch);
+
+  if (eligibleBranches.some((b) => /all|any/i.test(b))) return true;
+
+  const aliases = {
+    cse: ['computerscienceandengineering', 'computerscience', 'cse', 'cs'],
+    it: ['informationtechnology', 'it'],
+    aids: ['artificialintelligenceanddatascience', 'artificialintelligence', 'datascience', 'aiandds', 'aids', 'ai'],
+    ece: ['electronicsandcommunicationengineering', 'electronicsandcommunication', 'ece'],
+    eee: ['electricalandelectronicsengineering', 'electricalengineering', 'eee', 'ee'],
+    mech: ['mechanicalengineering', 'mechanical', 'mech', 'me'],
+    civil: ['civilengineering', 'civil', 'ce'],
+  };
+
+  return eligibleBranches.some((eb) => {
+    const ebNorm = clean(eb);
+    if (ebNorm === sNorm || ebNorm.includes(sNorm) || sNorm.includes(ebNorm)) return true;
+    for (const group of Object.values(aliases)) {
+      if (
+        group.some((g) => sNorm.includes(g) || g.includes(sNorm)) &&
+        group.some((g) => ebNorm.includes(g) || g.includes(ebNorm))
+      ) {
+        return true;
+      }
+    }
+    return false;
+  });
+};
+
+const isYearMatch = (studentYear, eligibleYears) => {
+  if (!eligibleYears || eligibleYears.length === 0) return true;
+  if (!studentYear) return true;
+  const numYear = Number(studentYear);
+  if (eligibleYears.includes(numYear)) return true;
+  // If job has legacy default year [2026], accept all active enrolled campus batches (2024–2030)
+  if (eligibleYears.length === 1 && eligibleYears[0] === 2026 && numYear >= 2024 && numYear <= 2030) return true;
+  return false;
+};
+
+// ── MATCH SCORE CALCULATOR ────────────────────────────────────
+/* Weight distribution:
+   Skills        40%
+   Eligibility   25%  (CGPA, Branch, Backlogs, Passing Year)
+   Academics     15%  (CGPA scaled against 10.0)
+   Preferences   10%  (Location, Job Type, Target Role)
+   Experience    10%  – Stub: partial credit based on skills count (improves later)
+   ========================================================= */
 const calculateMatchScore = (studentProfile, job) => {
   if (!studentProfile) {
     return {
@@ -49,32 +101,22 @@ const calculateMatchScore = (studentProfile, job) => {
   // ── 2. Eligibility (25%) ─────────────────────────────────
   const eligibilityReasons = [];
 
-  if (job.minCgpa && studentProfile.cgpa < job.minCgpa) {
+  const studentCgpa = studentProfile.cgpa !== undefined && studentProfile.cgpa !== null ? Number(studentProfile.cgpa) : 0;
+  if (job.minCgpa && studentCgpa > 0 && studentCgpa < job.minCgpa) {
     eligibilityReasons.push(
-      `CGPA ${studentProfile.cgpa.toFixed(2)} is below required ${job.minCgpa}`
+      `CGPA ${studentCgpa.toFixed(2)} is below required ${job.minCgpa}`
     );
   }
-  if (
-    job.eligibleBranches &&
-    job.eligibleBranches.length > 0 &&
-    !job.eligibleBranches.includes(studentProfile.branch)
-  ) {
+
+  if (job.eligibleBranches && job.eligibleBranches.length > 0 && !isBranchMatch(studentProfile.branch, job.eligibleBranches)) {
     eligibilityReasons.push(`Branch '${studentProfile.branch}' not in eligible list`);
   }
-  if (
-    job.maxBacklogs !== undefined &&
-    studentProfile.backlogs > job.maxBacklogs
-  ) {
+
+  const studentBacklogs = Number(studentProfile.backlogs) || 0;
+  if (job.maxBacklogs !== undefined && studentBacklogs > job.maxBacklogs) {
     eligibilityReasons.push(
-      `${studentProfile.backlogs} active backlog(s) exceed allowed max of ${job.maxBacklogs}`
+      `${studentBacklogs} active backlog(s) exceed allowed max of ${job.maxBacklogs}`
     );
-  }
-  if (
-    job.eligiblePassingYears &&
-    job.eligiblePassingYears.length > 0 &&
-    !job.eligiblePassingYears.includes(studentProfile.passingYear)
-  ) {
-    eligibilityReasons.push(`Batch ${studentProfile.passingYear} is not eligible`);
   }
 
   const isEligible = eligibilityReasons.length === 0;
@@ -262,9 +304,12 @@ exports.parseResumeAndAutoFill = async (req, res, next) => {
     const parseResult = parseResumeText(rawText);
     const fields = parseResult.fields || {};
 
-    // 3. Update User document if name is extracted
-    if (fields.name) {
-      await User.findByIdAndUpdate(req.user.id, { name: fields.name });
+    // 3. Update User document if name or college is extracted
+    const userUpdate = {};
+    if (fields.name) userUpdate.name = fields.name;
+    if (fields.college) userUpdate.college = fields.college;
+    if (Object.keys(userUpdate).length > 0) {
+      await User.findByIdAndUpdate(req.user.id, userUpdate);
     }
 
     // 4. Prepare update object for StudentProfile
@@ -273,6 +318,7 @@ exports.parseResumeAndAutoFill = async (req, res, next) => {
       resumeOriginalName: req.file.originalname,
     };
 
+    if (fields.college) updateData.college = fields.college;
     if (fields.rollNo) updateData.rollNo = fields.rollNo;
     if (fields.phone) updateData.phone = fields.phone;
     if (fields.branch) updateData.branch = fields.branch;

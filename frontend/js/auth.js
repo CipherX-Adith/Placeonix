@@ -174,7 +174,19 @@ const Auth = {
 
       if (res.success) {
         this.saveSession(res.token, res.user);
-        showToast(res.message || 'Account created successfully!', 'success');
+        showToast(res.message || 'Account created successfully! Redirecting...', 'success');
+
+        setTimeout(() => {
+          if (res.user.role === 'student') {
+            window.location.href = 'student-dashboard.html';
+          } else if (res.user.role === 'recruiter') {
+            window.location.href = 'recruiter-dashboard.html';
+          } else if (res.user.role === 'admin') {
+            window.location.href = 'admin-dashboard.html';
+          } else {
+            window.location.href = 'index.html';
+          }
+        }, 500);
       }
       return res;
     } catch (err) {
@@ -247,6 +259,78 @@ const Auth = {
     } catch (err) {
       showToast(err.message || 'Google sign-in failed', 'danger');
       throw err;
+    }
+  },
+
+  triggerGoogleLogin(options = {}) {
+    const clientId =
+      (window.CONFIG && window.CONFIG.GOOGLE_CLIENT_ID) ||
+      '153447527473-6paj166mufet720lavto023bs84husnb.apps.googleusercontent.com';
+
+    const currentRole =
+      options.role ||
+      window.activeRole ||
+      window.currentSignupRole ||
+      'student';
+    const extraPayload = options.extraPayload || {};
+
+    if (typeof google === 'undefined' || !google.accounts) {
+      showToast('Google Sign-In SDK is loading. Please click again in a moment.', 'warning');
+      return;
+    }
+
+    try {
+      if (google.accounts.oauth2) {
+        const client = google.accounts.oauth2.initTokenClient({
+          client_id: clientId,
+          scope: 'email profile openid',
+          callback: async (tokenResponse) => {
+            if (tokenResponse && tokenResponse.access_token) {
+              try {
+                showToast('Connecting with Google...', 'info');
+                const userRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+                  headers: { Authorization: `Bearer ${tokenResponse.access_token}` },
+                });
+                const gUser = await userRes.json();
+                if (gUser && gUser.email) {
+                  await Auth.loginWithGoogle({
+                    email: gUser.email,
+                    name: gUser.name || gUser.email.split('@')[0],
+                    role: currentRole,
+                    ...extraPayload,
+                  });
+                } else {
+                  throw new Error('Could not retrieve profile from Google');
+                }
+              } catch (fetchErr) {
+                showToast(fetchErr.message || 'Google Authentication failed', 'danger');
+              }
+            }
+          },
+          error_callback: (err) => {
+            console.warn('Google OAuth popup notification:', err);
+          },
+        });
+        client.requestAccessToken({ prompt: 'select_account' });
+      } else if (google.accounts.id) {
+        google.accounts.id.initialize({
+          client_id: clientId,
+          callback: async (response) => {
+            if (response && response.credential) {
+              showToast('Verifying Google credentials...', 'info');
+              await Auth.loginWithGoogle({
+                credential: response.credential,
+                role: currentRole,
+                ...extraPayload,
+              });
+            }
+          },
+        });
+        google.accounts.id.prompt();
+      }
+    } catch (e) {
+      console.error('Google Auth initialization error:', e);
+      showToast('Could not start Google Sign-In: ' + e.message, 'danger');
     }
   },
 

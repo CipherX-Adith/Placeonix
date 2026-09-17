@@ -221,6 +221,51 @@ exports.toggleUserStatus = async (req, res, next) => {
   }
 };
 
+// @desc    Permanently delete a deactivated user account and clean up records
+// @route   DELETE /api/admin/users/:id
+// @access  Private (Admin)
+exports.deleteUserAccount = async (req, res, next) => {
+  try {
+    const user = await User.findById(req.params.id);
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User account not found' });
+    }
+
+    if (user._id.toString() === req.user.id.toString()) {
+      return res.status(400).json({ success: false, message: 'You cannot delete your own admin account.' });
+    }
+
+    if (user.isActive) {
+      return res.status(400).json({
+        success: false,
+        message: 'Only deactivated accounts can be permanently deleted. Please deactivate this account first.',
+      });
+    }
+
+    const userName = user.name;
+    const userRole = user.role;
+
+    // Clean up all dependent records across collections
+    if (userRole === 'student') {
+      await StudentProfile.deleteOne({ user: user._id });
+      await Application.deleteMany({ student: user._id });
+    } else if (userRole === 'recruiter') {
+      await RecruiterProfile.deleteOne({ user: user._id });
+      await Job.deleteMany({ recruiter: user._id });
+    }
+
+    await Notification.deleteMany({ recipient: user._id });
+    await User.findByIdAndDelete(req.params.id);
+
+    res.status(200).json({
+      success: true,
+      message: `Deactivated account for '${userName}' (${userRole}) and all associated records have been permanently deleted.`,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 // @desc    Create Recruitment Drive
 // @route   POST /api/admin/drives
 // @access  Private (Admin)
