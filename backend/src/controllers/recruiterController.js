@@ -264,6 +264,7 @@ exports.getJobApplicants = async (req, res, next) => {
     const applications = await Application.find(filter)
       .populate('student', 'name email')
       .populate('studentProfile')
+      .populate('selectedResume')
       .sort({ appliedAt: -1 });
 
     // Client/query filtering for populated fields

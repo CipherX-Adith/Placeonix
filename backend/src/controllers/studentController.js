@@ -417,29 +417,77 @@ exports.applyForJob = async (req, res, next) => {
     const profile = await StudentProfile.findOne({ user: req.user.id });
 
     if (!profile) return res.status(400).json({ success: false, message: 'Complete your profile before applying.' });
-    if (!profile.resumeUrl) return res.status(400).json({ success: false, message: 'Upload your resume before applying.' });
 
     const job = await Job.findById(jobId).populate('company', 'name');
     if (!job) return res.status(404).json({ success: false, message: 'Job posting not found.' });
     if (job.status !== 'active') return res.status(400).json({ success: false, message: 'This job is no longer active.' });
-    if (new Date(job.deadline) < new Date()) return res.status(400).json({ success: false, message: 'Application deadline has passed.' });
-
-    const match = calculateMatchScore(profile, job);
-    if (!match.isEligible) {
-      return res.status(400).json({
-        success: false,
-        message: `Not eligible: ${match.eligibilityReasons.join(' • ')}`,
-      });
-    }
 
     const existingApp = await Application.findOne({ job: jobId, student: req.user.id });
     if (existingApp) return res.status(400).json({ success: false, message: 'You have already applied for this job.' });
+
+    const { selectedResumeId } = req.body;
+    let resumeSnapshotData = profile.resumeUrl || '';
+    let chosenResumeRef = null;
+
+    if (selectedResumeId) {
+      const Resume = require('../models/Resume');
+      const customResume = await Resume.findOne({ _id: selectedResumeId, student: req.user.id });
+      if (customResume) {
+        chosenResumeRef = customResume._id;
+        resumeSnapshotData = {
+          resumeId: customResume._id,
+          title: customResume.title,
+          targetRole: customResume.targetRole,
+          templateId: customResume.templateId,
+          accentColor: customResume.accentColor,
+          selectedSections: customResume.selectedSections,
+          personalInfo: customResume.personalInfo,
+          education: customResume.education,
+          skillsCategorized: customResume.skillsCategorized,
+          projects: customResume.projects,
+          experience: customResume.experience,
+          achievements: customResume.achievements,
+          certifications: customResume.certifications,
+          leadership: customResume.leadership,
+          healthScore: customResume.healthScore,
+          appliedAtSnapshot: new Date(),
+        };
+      }
+    } else if (!profile.resumeUrl) {
+      // Check if student has at least one Placeonix Studio resume
+      const Resume = require('../models/Resume');
+      const studioResume = await Resume.findOne({ student: req.user.id, status: 'active' }).sort({ isPrimary: -1, updatedAt: -1 });
+      if (studioResume) {
+        chosenResumeRef = studioResume._id;
+        resumeSnapshotData = {
+          resumeId: studioResume._id,
+          title: studioResume.title,
+          targetRole: studioResume.targetRole,
+          templateId: studioResume.templateId,
+          accentColor: studioResume.accentColor,
+          selectedSections: studioResume.selectedSections,
+          personalInfo: studioResume.personalInfo,
+          education: studioResume.education,
+          skillsCategorized: studioResume.skillsCategorized,
+          projects: studioResume.projects,
+          experience: studioResume.experience,
+          achievements: studioResume.achievements,
+          certifications: studioResume.certifications,
+          leadership: studioResume.leadership,
+          healthScore: studioResume.healthScore,
+          appliedAtSnapshot: new Date(),
+        };
+      } else {
+        return res.status(400).json({ success: false, message: 'Please create a resume in Resume Studio or upload your resume file before applying.' });
+      }
+    }
 
     const application = await Application.create({
       job: jobId,
       student: req.user.id,
       studentProfile: profile._id,
-      resumeSnapshot: profile.resumeUrl,
+      selectedResume: chosenResumeRef,
+      resumeSnapshot: resumeSnapshotData,
       status: 'applied',
     });
 

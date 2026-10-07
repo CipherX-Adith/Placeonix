@@ -63,7 +63,7 @@ const Admin = {
           <div class="notif-dot"></div>
           <div class="notif-body">
             <div class="notif-text">${n.message}</div>
-            <div class="notif-time">${new Date(n.createdAt).toLocaleDateString()}</div>
+            <div class="notif-time" data-time-ago="${n.createdAt}">${window.PlaceonixTime ? PlaceonixTime.formatRelative(n.createdAt) : new Date(n.createdAt).toLocaleDateString()}</div>
           </div>
         </div>`).join('');
     } catch (e) {

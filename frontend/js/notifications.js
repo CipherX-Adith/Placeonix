@@ -68,8 +68,8 @@ const Notifications = {
         <div class="notification-item ${n.isRead ? '' : 'unread'}" data-id="${n._id}">
           <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.25rem;">
             <strong style="font-size: 0.88rem; color: var(--text-primary);">${n.title}</strong>
-            <span style="font-size: 0.72rem; color: var(--text-muted);">
-              ${new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            <span style="font-size: 0.72rem; color: var(--text-muted);" data-time-ago="${n.createdAt}">
+              ${typeof window.PlaceonixTime !== 'undefined' ? window.PlaceonixTime.formatRelative(n.createdAt) : new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
             </span>
           </div>
           <p style="font-size: 0.82rem; color: var(--text-secondary); margin: 0;">${n.message}</p>

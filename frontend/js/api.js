@@ -65,10 +65,18 @@ async function apiFetch(endpoint, options = {}) {
   }
 
   try {
+    const t0 = Date.now();
     const response = await fetch(url, {
       ...options,
       headers,
     });
+    const t1 = Date.now();
+
+    // Auto-sync Placeonix authoritative time on every API response
+    const serverTimeHeader = response.headers.get('x-server-time') || response.headers.get('date');
+    if (serverTimeHeader && typeof window !== 'undefined' && window.PlaceonixTime) {
+      window.PlaceonixTime.syncWithHeader(serverTimeHeader);
+    }
 
     let data;
     const contentType = response.headers.get('content-type') || '';

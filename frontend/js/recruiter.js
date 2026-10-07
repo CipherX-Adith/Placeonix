@@ -77,7 +77,7 @@ const Recruiter = {
           <div class="notif-dot"></div>
           <div class="notif-body">
             <div class="notif-text">${n.message}</div>
-            <div class="notif-time">${new Date(n.createdAt).toLocaleDateString()}</div>
+            <div class="notif-time" data-time-ago="${n.createdAt}">${window.PlaceonixTime ? PlaceonixTime.formatRelative(n.createdAt) : new Date(n.createdAt).toLocaleDateString()}</div>
           </div>
         </div>`).join('');
     } catch (e) {
@@ -608,8 +608,12 @@ const Recruiter = {
           ${prof.linkedin ? `<a href="${prof.linkedin}" target="_blank" class="btn btn-sm" style="background:#ffffff;color:#0a66c2;border:1px solid #cbd5e1;font-weight:600;">🔗 LinkedIn Profile ↗</a>` : ''}
           ${prof.github ? `<a href="${prof.github}" target="_blank" class="btn btn-sm" style="background:#ffffff;color:#24292e;border:1px solid #cbd5e1;font-weight:600;">💻 GitHub Profile ↗</a>` : ''}
         </div>
-        <div>
-          ${prof.resumeUrl ? `
+        <div style="display:flex; gap:8px; align-items:center;">
+          ${(app.resumeSnapshot && typeof app.resumeSnapshot === 'object') ? `
+            <button type="button" class="btn btn-primary btn-sm" onclick="RecruiterApp.previewCandidateResume('${appId}')" style="box-shadow:0 2px 8px rgba(79,70,229,0.25);">
+              ✨ View Tailored Resume (${escapeHtml(app.resumeSnapshot.templateId || 'Template')}) ↗
+            </button>
+          ` : prof.resumeUrl ? `
             <a href="${prof.resumeUrl}" target="_blank" class="btn btn-primary btn-sm" style="box-shadow:0 2px 8px rgba(79,70,229,0.25);">
               📄 View Full Resume PDF ↗
             </a>
@@ -870,6 +874,32 @@ const Recruiter = {
   closeModal(modalId) {
     document.getElementById(modalId)?.classList.remove('open');
   },
+
+  previewCandidateResume(appId) {
+    const app = this.currentApplicantsMap[appId];
+    if (!app || !app.resumeSnapshot) {
+      showToast('No tailored resume snapshot found for this application', 'warning');
+      return;
+    }
+    const snap = app.resumeSnapshot;
+    const win = window.open('', '_blank');
+    const html = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <title>${snap.personalInfo?.fullName || 'Candidate'} - Application Resume</title>
+        <link rel="stylesheet" href="css/style.css">
+        <style>body { background:#f1f5f9; padding:20px; display:flex; justify-content:center; }</style>
+      </head>
+      <body>
+        ${window.TemplateManager ? TemplateManager.renderResume(snap) : '<p>Loading resume snapshot...</p>'}
+      </body>
+      </html>
+    `;
+    win.document.write(html);
+    win.document.close();
+  },
 };
 
 window.Recruiter = Recruiter;
+window.RecruiterApp = Recruiter;

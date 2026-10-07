@@ -93,6 +93,10 @@
           Campus Recruitment Console
         </div>
         <div class="header-actions">
+          <div class="header-datetime-pill" id="live-datetime-pill" title="Campus Recruitment Clock">
+            <span class="live-clock-dot"></span>
+            <span id="live-datetime-text">Synchronizing...</span>
+          </div>
           <button class="btn btn-primary btn-sm" onclick="Recruiter.openCreateJobModal()">
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
@@ -692,12 +696,25 @@
 
   <!-- Scripts -->
   <script src="js/config.js"></script>
+  <script src="js/timeSync.js"></script>
   <script src="js/api.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/notifications.js"></script>
+  <!-- Resume Templates for Viewing Candidates -->
+  <script src="js/resume-studio/templates/modern.js"></script>
+  <script src="js/resume-studio/templates/minimal.js"></script>
+  <script src="js/resume-studio/templates/technical.js"></script>
+  <script src="js/resume-studio/templates/executive.js"></script>
+  <script src="js/resume-studio/templates/academic.js"></script>
+  <script src="js/resume-studio/templates/compact.js"></script>
+  <script src="js/resume-studio/templateManager.js"></script>
+
   <script src="js/recruiter.js"></script>
   <script>
     window.addEventListener('DOMContentLoaded', () => {
+      if (window.PlaceonixTime) {
+        PlaceonixTime.initLiveClock('live-datetime-text', 'live-datetime-pill');
+      }
       Recruiter.init();
     });
   </script>

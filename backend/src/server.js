@@ -29,11 +29,32 @@ app.use(
     origin: '*',
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
+    exposedHeaders: ['X-Server-Time', 'Date'],
   })
 );
 
+// Authoritative Server Time Header Middleware
+app.use((req, res, next) => {
+  res.setHeader('X-Server-Time', new Date().toISOString());
+  next();
+});
+
 // Serve static uploaded files (resumes, logos)
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+
+// Authoritative Time Sync route
+app.get('/api/time', (req, res) => {
+  const now = new Date();
+  res.status(200).json({
+    success: true,
+    timestamp: now.toISOString(),
+    epoch: now.getTime(),
+    timezone: 'Asia/Kolkata',
+    timezoneOffset: now.getTimezoneOffset(),
+    formattedIST: now.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }),
+    serverUptime: process.uptime(),
+  });
+});
 
 // Health check route
 app.get('/api/health', (req, res) => {
@@ -41,6 +62,7 @@ app.get('/api/health', (req, res) => {
     status: 'success',
     message: 'Placeonix Placement Portal API is operational',
     timestamp: new Date().toISOString(),
+    epoch: Date.now(),
   });
 });
 
@@ -50,6 +72,7 @@ app.use('/api/student', require('./routes/studentRoutes'));
 app.use('/api/recruiter', require('./routes/recruiterRoutes'));
 app.use('/api/admin', require('./routes/adminRoutes'));
 app.use('/api/jobs', require('./routes/jobRoutes'));
+app.use('/api/resumes', require('./routes/resumeRoutes'));
 app.use('/api/notifications', require('./routes/notificationRoutes'));
 
 // Public/Shared drives route

@@ -22,8 +22,11 @@ let matchBreakdownByJob = {};
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => (n === undefined || n === null ? '—' : n);
 
-function getHour() { return new Date().getHours(); }
+function getHour() { 
+  return window.PlaceonixTime ? window.PlaceonixTime.now().getHours() : new Date().getHours(); 
+}
 function greeting() {
+  if (window.PlaceonixTime) return window.PlaceonixTime.getGreeting();
   const h = getHour();
   if (h < 12) return 'Good morning';
   if (h < 17) return 'Good afternoon';
@@ -70,12 +73,14 @@ function statusClass(s) {
 }
 
 function daysUntil(dateStr) {
+  if (window.PlaceonixTime) return window.PlaceonixTime.daysUntil(dateStr);
   const diff = new Date(dateStr) - new Date();
   return Math.ceil(diff / (1000 * 60 * 60 * 24));
 }
 
 function formatDate(dateStr) {
   if (!dateStr) return '—';
+  if (window.PlaceonixTime) return window.PlaceonixTime.formatDate(dateStr);
   return new Date(dateStr).toLocaleDateString('en-IN', {
     day: 'numeric', month: 'short', year: 'numeric',
   });
@@ -92,11 +97,37 @@ function toast(msg, type = 'success') {
 }
 
 /* ── NAVIGATION ─────────────────────────────────────────────── */
+function startLiveClockSync() {
+  if (window.PlaceonixTime) {
+    PlaceonixTime.initLiveClock('live-datetime-text', 'live-datetime-pill');
+  } else {
+    const clockEl = $('live-datetime-text');
+    function update() {
+      if (!clockEl) return;
+      const now = new Date();
+      const formatted = now.toLocaleDateString('en-IN', {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      }) + ' • ' + now.toLocaleTimeString('en-IN', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: true,
+      });
+      clockEl.textContent = formatted;
+    }
+    update();
+    setInterval(update, 1000);
+  }
+}
+
 function navigateTo(page) {
   document.querySelectorAll('.nav-item').forEach((el) => el.classList.remove('active'));
   document.querySelectorAll('.bottom-nav-item').forEach((el) => el.classList.remove('active'));
 
-  const pages = ['home', 'discover', 'applications', 'preparation', 'profile'];
+  const pages = ['home', 'discover', 'applications', 'resume-studio', 'preparation', 'profile'];
   pages.forEach((p) => {
     const el = $(`page-${p}`);
     if (el) el.style.display = p === page ? '' : 'none';
@@ -114,6 +145,9 @@ function navigateTo(page) {
   if (page === 'home') loadHomeDashboard();
   if (page === 'discover') loadDiscover();
   if (page === 'applications') loadApplications();
+  if (page === 'resume-studio') {
+    if (window.ResumeStudio) ResumeStudio.init('page-resume-studio');
+  }
   if (page === 'preparation') loadPreparation();
   if (page === 'profile') loadProfile();
 
@@ -128,6 +162,7 @@ document.addEventListener('DOMContentLoaded', () => {
   user = Auth.getUser();
   token = Auth.getToken();
 
+  startLiveClockSync();
   setupNav();
   loadHomeDashboard();
   initNotifications();
@@ -171,7 +206,8 @@ async function loadHomeDashboard() {
   // Greeting
   const name = currentUser.name ? currentUser.name.split(' ')[0] : 'there';
   if ($('greeting-text')) $('greeting-text').textContent = `${greeting()}, ${name}! 👋`;
-  if ($('greeting-sub')) $('greeting-sub').textContent = `Here's your placement snapshot for ${new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}.`;
+  const todayDate = window.PlaceonixTime ? PlaceonixTime.now() : new Date();
+  if ($('greeting-sub')) $('greeting-sub').textContent = `Here's your placement snapshot for ${todayDate.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}.`;
 
   // Sidebar user
   if ($('sidebar-avatar')) $('sidebar-avatar').textContent = (currentUser.name || 'S')[0].toUpperCase();
@@ -793,6 +829,25 @@ function openJobModal(jobId) {
   if (applied) applyBtn.className = 'btn btn-success';
   else applyBtn.className = 'btn btn-primary';
 
+  // Populate Smart Apply Resume Selector
+  const resumeSelect = $('smart-apply-resume-select');
+  const resumeBox = $('smart-apply-resume-box');
+  if (resumeSelect) {
+    resumeSelect.innerHTML = '<option value="">Master Profile (Default Resume)</option>';
+    if (window.ResumeApi) {
+      ResumeApi.getAllResumes().then((rRes) => {
+        if (rRes.success && rRes.data && rRes.data.length > 0) {
+          rRes.data.forEach((r) => {
+            const opt = document.createElement('option');
+            opt.value = r._id;
+            opt.textContent = `${r.title} — (${r.targetRole || 'General'}, Health: ${r.healthScore?.overall || 0}%)`;
+            resumeSelect.appendChild(opt);
+          });
+        }
+      }).catch(() => {});
+    }
+  }
+
   $('job-detail-modal').classList.add('open');
 
   // Show breakdown on home page too
@@ -808,21 +863,57 @@ $('job-detail-modal').addEventListener('click', (e) => {
   if (e.target === $('job-detail-modal')) $('job-detail-modal').classList.remove('open');
 });
 
+$('smart-apply-preview-resume-btn')?.addEventListener('click', async () => {
+  const select = $('smart-apply-resume-select');
+  const rId = select?.value;
+  if (!rId) {
+    toast('Using master profile / uploaded resume on file.', 'info');
+    return;
+  }
+  try {
+    const res = await ResumeApi.getResume(rId);
+    if (res.success && res.data) {
+      const win = window.open('', '_blank');
+      const html = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <title>${res.data.title} - Placeonix Resume</title>
+          <link rel="stylesheet" href="css/style.css">
+          <style>body { background:#f1f5f9; padding:20px; display:flex; justify-content:center; }</style>
+        </head>
+        <body>
+          ${TemplateManager.renderResume(res.data)}
+        </body>
+        </html>
+      `;
+      win.document.write(html);
+      win.document.close();
+    }
+  } catch (err) {
+    toast('Could not preview resume: ' + err.message, 'danger');
+  }
+});
+
 $('modal-apply-btn').addEventListener('click', () => {
-  if (selectedJobForModal) handleApply(selectedJobForModal._id, $('modal-apply-btn'));
+  if (selectedJobForModal) {
+    const selectedResumeId = $('smart-apply-resume-select')?.value || null;
+    handleApply(selectedJobForModal._id, $('modal-apply-btn'), selectedResumeId);
+  }
 });
 
 /* ── APPLY ──────────────────────────────────────────────────── */
-async function handleApply(jobId, btn) {
+async function handleApply(jobId, btn, selectedResumeId = null) {
   if (!jobId || !btn) return;
   const origText = btn.textContent;
   btn.disabled = true;
   btn.textContent = 'Applying…';
 
   try {
-    const res = await API.post(`/student/jobs/${jobId}/apply`);
+    const payload = selectedResumeId ? { selectedResumeId } : {};
+    const res = await API.post(`/student/jobs/${jobId}/apply`, payload);
     if (res.success) {
-      toast('Application submitted! 🎉', 'success');
+      toast('Application submitted with your tailored resume! 🎉', 'success');
       btn.textContent = 'Applied ✓';
       btn.classList.add('applied');
       // Update local state
@@ -1551,6 +1642,137 @@ $('prep-upload-resume')?.addEventListener('click', () => $('resume-file-input').
 setupResumeUpload('profile-resume-file', 'profile-save-status');
 setupResumeUpload('resume-file-input', 'resume-upload-status');
 setupAiResumeParser();
+setupResumeStudioProfileSync();
+
+/* ── RESUME STUDIO TO PROFILE SYNC ──────────────────────────── */
+function setupResumeStudioProfileSync() {
+  const syncBtn = $('btn-sync-from-studio');
+  const modal = $('modal-import-resume-studio');
+  const closeBtn = $('modal-import-studio-close');
+  const cancelBtn = $('modal-import-studio-cancel');
+  const listContainer = $('import-studio-resumes-list');
+
+  const closeModal = () => {
+    if (modal) modal.style.display = 'none';
+  };
+
+  closeBtn?.addEventListener('click', closeModal);
+  cancelBtn?.addEventListener('click', closeModal);
+  $('modal-goto-studio-btn')?.addEventListener('click', () => {
+    closeModal();
+    navigateTo('resume-studio');
+  });
+
+  syncBtn?.addEventListener('click', async () => {
+    if (modal) modal.style.display = 'flex';
+    if (listContainer) {
+      listContainer.innerHTML = `<div class="loading-state"><div class="spinner"></div><p style="font-size:12px;color:var(--gray-500);margin-top:6px;">Loading your resumes from Studio...</p></div>`;
+    }
+
+    try {
+      let res;
+      if (window.ResumeApi) {
+        res = await ResumeApi.getAllResumes();
+      } else {
+        res = await API.get('/resumes');
+      }
+
+      const resumes = res.data || [];
+      if (!listContainer) return;
+
+      if (resumes.length === 0) {
+        listContainer.innerHTML = `
+          <div style="text-align:center; padding:24px 16px; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:var(--radius-md);">
+            <div style="font-size:28px; margin-bottom:6px;">📄</div>
+            <div style="font-size:14px; font-weight:700; color:var(--gray-800);">No Resumes Found in Studio</div>
+            <p style="font-size:12px; color:var(--gray-500); margin:6px 0 14px;">You haven't created any resumes in Placeonix Resume Studio yet.</p>
+            <button type="button" class="btn btn-sm btn-primary" onclick="document.getElementById('modal-import-resume-studio').style.display='none'; navigateTo('resume-studio');">
+              ✨ Go to Resume Studio &amp; Build One
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      listContainer.innerHTML = resumes.map(r => {
+        const skillsCount = (r.skills ? ((r.skills.languages || []).length + (r.skills.frameworks || []).length + (r.skills.tools || []).length + (r.skills.databases || []).length + (r.skills.core || []).length) : 0) || (r.skillsCategorized || []).reduce((acc, cat) => acc + (cat.skills || []).length, 0);
+        const healthScore = r.healthScore?.overallHealth ?? 85;
+        const templateName = (r.templateId || 'modern').toUpperCase();
+
+        return `
+          <div class="resume-import-card" style="border:1px solid #e2e8f0; border-radius:var(--radius-md); padding:12px 14px; background:#fff; display:flex; justify-content:space-between; align-items:center; gap:12px; transition:border-color 0.2s;" onmouseover="this.style.borderColor='#93c5fd'" onmouseout="this.style.borderColor='#e2e8f0'">
+            <div style="flex:1; min-width:0;">
+              <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+                <span style="font-weight:700; font-size:14px; color:var(--gray-800); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${r.title || 'General Resume'}</span>
+                <span class="badge" style="background:#eff6ff; color:#2563eb; font-size:10px; font-weight:700; padding:2px 6px; border-radius:4px;">${templateName}</span>
+                <span class="badge" style="background:#f0fdf4; color:#166534; font-size:10px; font-weight:700; padding:2px 6px; border-radius:4px;">Health: ${healthScore}%</span>
+              </div>
+              <div style="font-size:12px; color:var(--gray-500); display:flex; gap:12px; flex-wrap:wrap;">
+                <span>🎯 <strong>Target:</strong> ${r.targetRole || 'Software Engineer'}</span>
+                <span>🛠️ <strong>Skills:</strong> ${skillsCount}</span>
+                <span>📅 <strong>Updated:</strong> ${new Date(r.updatedAt || Date.now()).toLocaleDateString('en-IN', { day:'numeric', month:'short' })}</span>
+              </div>
+            </div>
+            <button type="button" class="btn btn-sm btn-primary btn-sync-single-resume" data-id="${r._id}" data-title="${r.title || 'Resume'}" style="flex-shrink:0; font-weight:600; font-size:12px; padding:6px 12px; background:#4f46e5; border-color:#4338ca;">
+              ⚡ Sync to Profile
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      // Bind single resume sync buttons
+      listContainer.querySelectorAll('.btn-sync-single-resume').forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+          const id = e.currentTarget.dataset.id;
+          const title = e.currentTarget.dataset.title;
+          e.currentTarget.disabled = true;
+          e.currentTarget.textContent = '⏳ Syncing...';
+
+          try {
+            let resSync;
+            if (window.ResumeApi) {
+              resSync = await ResumeApi.syncToProfile(id);
+            } else {
+              resSync = await API.post(`/resumes/${id}/sync-to-profile`);
+            }
+
+            closeModal();
+
+            if (resSync.success) {
+              toast(`✨ Master Profile developed & synced from "${title}"!`, 'success');
+
+              const chipsContainer = $('ai-parse-chips');
+              if (chipsContainer && resSync.syncedFields) {
+                chipsContainer.innerHTML = resSync.syncedFields.map(f => `
+                  <span style="background:#e0e7ff;color:#3730a3;font-size:11px;font-weight:600;padding:4px 10px;border-radius:999px;border:1px solid #c7d2fe;white-space:nowrap;">
+                    ✓ ${f}
+                  </span>
+                `).join('');
+                chipsContainer.style.display = 'flex';
+              }
+
+              const statusText = $('ai-upload-status');
+              if (statusText) statusText.innerHTML = `<span style="color:var(--success);font-weight:600;">✓ Synced from Resume Studio ("${title}")</span>`;
+
+              await loadProfile();
+              setProfileEditMode(true);
+            } else {
+              toast(resSync.message || 'Sync failed', 'danger');
+            }
+          } catch (err) {
+            toast(err.message || 'Sync failed', 'danger');
+            e.currentTarget.disabled = false;
+            e.currentTarget.textContent = '⚡ Sync to Profile';
+          }
+        });
+      });
+    } catch (err) {
+      if (listContainer) {
+        listContainer.innerHTML = `<div style="color:var(--danger);font-size:13px;padding:12px;">Failed to fetch resumes: ${err.message}</div>`;
+      }
+    }
+  });
+}
 
 /* ── GLOBAL SEARCH ──────────────────────────────────────────── */
 function setupSearch() {

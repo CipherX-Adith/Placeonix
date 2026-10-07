@@ -43,7 +43,11 @@ const applicationSchema = new mongoose.Schema(
     interviewLink: { type: String, default: '' },
 
     feedback:      { type: String, default: '' },
-    resumeSnapshot:{ type: String, default: '' },
+    selectedResume: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Resume',
+    },
+    resumeSnapshot: { type: mongoose.Schema.Types.Mixed, default: null },
 
     // Documents requested by recruiter
     documentsRequested: [{ type: String }],

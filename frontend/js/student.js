@@ -273,7 +273,7 @@ const Student = {
             <div class="job-meta-item">💰 <strong>${job.packageCtc}</strong></div>
             <div class="job-meta-item">💼 <strong>${job.jobType}</strong></div>
             <div class="job-meta-item">🎯 Min CGPA: <strong>${job.minCgpa}</strong></div>
-            <div class="job-meta-item">📅 Deadline: <strong>${new Date(job.deadline).toLocaleDateString()}</strong></div>
+            <div class="job-meta-item">📅 Deadline: <strong>${window.PlaceonixTime ? PlaceonixTime.formatDate(job.deadline) : new Date(job.deadline).toLocaleDateString()}</strong></div>
           </div>
 
           <p style="font-size: 0.9rem; color: var(--text-secondary); line-height: 1.5;">
