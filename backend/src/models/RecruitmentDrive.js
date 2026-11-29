@@ -40,6 +40,18 @@ const recruitmentDriveSchema = new mongoose.Schema(
       type: String,
       default: 'Placement Cell',
     },
+    venue: {
+      type: String,
+      default: 'Main Campus Placement Auditorium',
+    },
+    location: {
+      type: String,
+      default: 'College Campus / Online Labs',
+    },
+    company: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Company',
+    },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',

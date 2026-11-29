@@ -46,6 +46,26 @@ function matchPillClass(score) {
   return 'low';
 }
 
+function prepareStudentJobs(jobs = []) {
+  const seen = new Set();
+  const now = Date.now();
+  return jobs.filter((job) => {
+    if (job.status && job.status !== 'active') return false;
+    if (job.deadline && new Date(job.deadline).getTime() <= now) return false;
+    const key = [
+      job.title,
+      typeof job.company === 'object' ? job.company?.name : job.company,
+      job.location,
+      job.jobType,
+      job.packageCtc,
+      job.deadline ? new Date(job.deadline).toISOString().slice(0, 10) : '',
+    ].map((part) => String(part || '').trim().toLowerCase()).join('|');
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 function statusLabel(s) {
   const map = {
     applied: 'Applied',
@@ -141,6 +161,7 @@ function navigateTo(page) {
   );
 
   activePage = page;
+  closeDashboardMenu();
 
   if (page === 'home') loadHomeDashboard();
   if (page === 'discover') loadDiscover();
@@ -179,6 +200,13 @@ function setupNav() {
     });
   });
 
+  $('dashboard-profile-trigger')?.addEventListener('click', toggleDashboardMenu);
+  $('dashboard-menu-backdrop')?.addEventListener('click', closeDashboardMenu);
+  $('mobile-menu-close')?.addEventListener('click', closeDashboardMenu);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeDashboardMenu();
+  });
+
   $('logout-btn')?.addEventListener('click', (e) => {
     e.preventDefault();
     if (window.Auth) {
@@ -186,6 +214,31 @@ function setupNav() {
     } else {
       localStorage.clear();
       window.location.href = 'login.html';
+    }
+  });
+
+  $('mobile-menu-logout')?.addEventListener('click', () => {
+    if (window.Auth) Auth.logout();
+    else {
+      localStorage.clear();
+      window.location.href = 'login.html';
+    }
+  });
+  $('profile-primary-resume-select')?.addEventListener('change', async (e) => {
+    const select = e.currentTarget;
+    const resumeId = select.value;
+    if (!resumeId) return;
+    select.disabled = true;
+    try {
+      const result = await ResumeApi.setPrimary(resumeId);
+      if (!result.success) throw new Error(result.message || 'Could not update profile resume');
+      toast('Profile resume updated. New applications will use it by default.', 'success');
+      await loadProfile();
+    } catch (err) {
+      toast(err.message || 'Could not update profile resume', 'danger');
+      if (cachedProfileData?.profile) await loadProfileResumeOptions(cachedProfileData.profile);
+    } finally {
+      select.disabled = false;
     }
   });
 
@@ -200,6 +253,36 @@ function setupNav() {
   });
 }
 
+function toggleDashboardMenu() {
+  const sidebar = $('sidebar');
+  if (sidebar?.classList.contains('is-open')) closeDashboardMenu();
+  else openDashboardMenu();
+}
+
+function openDashboardMenu() {
+  const sidebar = $('sidebar');
+  const backdrop = $('dashboard-menu-backdrop');
+  const trigger = $('dashboard-profile-trigger');
+  if (!sidebar || !backdrop || !trigger) return;
+  sidebar.classList.add('is-open');
+  backdrop.hidden = false;
+  document.body.classList.add('dashboard-menu-open');
+  trigger.setAttribute('aria-expanded', 'true');
+  trigger.setAttribute('aria-label', 'Close dashboard menu');
+}
+
+function closeDashboardMenu() {
+  const sidebar = $('sidebar');
+  const backdrop = $('dashboard-menu-backdrop');
+  const trigger = $('dashboard-profile-trigger');
+  if (!sidebar || !backdrop || !trigger) return;
+  sidebar.classList.remove('is-open');
+  backdrop.hidden = true;
+  document.body.classList.remove('dashboard-menu-open');
+  trigger.setAttribute('aria-expanded', 'false');
+  trigger.setAttribute('aria-label', 'Open dashboard menu');
+}
+
 /* ── HOME DASHBOARD ─────────────────────────────────────────── */
 async function loadHomeDashboard() {
   const currentUser = (window.Auth && Auth.getUser()) || user || {};
@@ -211,7 +294,10 @@ async function loadHomeDashboard() {
 
   // Sidebar user
   if ($('sidebar-avatar')) $('sidebar-avatar').textContent = (currentUser.name || 'S')[0].toUpperCase();
+  if ($('mobile-menu-avatar')) $('mobile-menu-avatar').textContent = (currentUser.name || 'S')[0].toUpperCase();
+  if ($('dashboard-profile-avatar')) $('dashboard-profile-avatar').textContent = (currentUser.name || 'S')[0].toUpperCase();
   if ($('sidebar-name')) $('sidebar-name').textContent = currentUser.name || 'Student';
+  if ($('mobile-menu-name')) $('mobile-menu-name').textContent = currentUser.name || 'Student';
 
   const [dashResult, jobsResult, drivesResult, appsResult] = await Promise.allSettled([
     API.get('/student/dashboard-summary'),
@@ -229,7 +315,7 @@ async function loadHomeDashboard() {
   }
 
   if (jobsResult.status === 'fulfilled' && jobsResult.value.success) {
-    allJobs = jobsResult.value.jobs || [];
+    allJobs = prepareStudentJobs(jobsResult.value.jobs || []);
     renderPlacementOffers(allJobs);
     renderTopMatches(allJobs.slice(0, 6));
     if ($('match-explain-section')) $('match-explain-section').style.display = '';
@@ -462,18 +548,41 @@ function renderAttentionList(apps) {
 /* ── DRIVES ─────────────────────────────────────────────────── */
 function renderDrives(drives) {
   const container = $('drives-list');
+  if (!container) return;
   if (!drives || drives.length === 0) {
-    container.innerHTML = `<div style="color:var(--gray-400);font-size:var(--text-sm);padding:var(--space-4);text-align:center;">No drives scheduled yet.</div>`;
+    container.innerHTML = `<div style="color:var(--gray-400);font-size:var(--text-sm);padding:var(--space-4);text-align:center;">No upcoming drives scheduled yet.</div>`;
     return;
   }
 
-  container.innerHTML = drives.slice(0, 4).map((drive) => {
+  container.innerHTML = drives.slice(0, 5).map((drive) => {
     const d = new Date(drive.startDate);
     const day = d.getDate();
     const month = d.toLocaleDateString('en-IN', { month: 'short' }).toUpperCase();
     const daysLeft = daysUntil(drive.startDate);
-    const urgency = daysLeft <= 3 ? 'urgent' : daysLeft <= 7 ? 'soon' : 'normal';
-    const countdownText = daysLeft <= 0 ? 'Today!' : `in ${daysLeft}d`;
+    
+    let urgency = 'normal';
+    let countdownText = '';
+    if (daysLeft < 0) {
+      urgency = 'normal';
+      countdownText = 'Ongoing';
+    } else if (daysLeft === 0) {
+      urgency = 'urgent';
+      countdownText = 'Today!';
+    } else if (daysLeft === 1) {
+      urgency = 'urgent';
+      countdownText = 'Tomorrow';
+    } else if (daysLeft <= 3) {
+      urgency = 'urgent';
+      countdownText = `in ${daysLeft} days`;
+    } else if (daysLeft <= 7) {
+      urgency = 'soon';
+      countdownText = `in ${daysLeft} days`;
+    } else {
+      urgency = 'normal';
+      countdownText = `in ${daysLeft} days`;
+    }
+
+    const venue = drive.venue || drive.location || 'Placeonix Campus';
 
     return `
       <div class="drive-row">
@@ -482,8 +591,8 @@ function renderDrives(drives) {
           <div class="drive-date-month">${month}</div>
         </div>
         <div class="drive-info">
-          <div class="drive-name">${drive.title}</div>
-          <div class="drive-location">${drive.location || drive.venue || 'College Campus'}</div>
+          <div class="drive-name">${drive.title || 'Campus Drive'}</div>
+          <div class="drive-location">📍 ${venue}</div>
         </div>
         <span class="drive-countdown ${urgency}">${countdownText}</span>
       </div>`;
@@ -593,7 +702,7 @@ async function loadDiscover() {
   if (allJobs.length === 0) {
     try {
       const res = await API.get('/student/jobs');
-      if (res.success) allJobs = res.jobs;
+      if (res.success) allJobs = prepareStudentJobs(res.jobs || []);
     } catch (e) { /* ignore */ }
   }
   renderDiscoverJobs(allJobs);
@@ -833,16 +942,22 @@ function openJobModal(jobId) {
   const resumeSelect = $('smart-apply-resume-select');
   const resumeBox = $('smart-apply-resume-box');
   if (resumeSelect) {
-    resumeSelect.innerHTML = '<option value="">Master Profile (Default Resume)</option>';
+    resumeSelect.innerHTML = '<option value="">Choose profile default</option>';
     if (window.ResumeApi) {
       ResumeApi.getAllResumes().then((rRes) => {
         if (rRes.success && rRes.data && rRes.data.length > 0) {
+          const primary = rRes.data.find((resume) => resume.isPrimary);
+          resumeSelect.options[0].textContent = primary
+            ? `Profile default — ${primary.title || 'Resume'}`
+            : 'Profile default (not selected)';
           rRes.data.forEach((r) => {
             const opt = document.createElement('option');
             opt.value = r._id;
-            opt.textContent = `${r.title} — (${r.targetRole || 'General'}, Health: ${r.healthScore?.overall || 0}%)`;
+            const type = r.sourceType === 'uploaded' ? 'Uploaded original' : (r.targetRole || 'Studio resume');
+            opt.textContent = `${r.title} — ${type}`;
             resumeSelect.appendChild(opt);
           });
+          resumeSelect.value = primary?._id || '';
         }
       }).catch(() => {});
     }
@@ -867,12 +982,23 @@ $('smart-apply-preview-resume-btn')?.addEventListener('click', async () => {
   const select = $('smart-apply-resume-select');
   const rId = select?.value;
   if (!rId) {
-    toast('Using master profile / uploaded resume on file.', 'info');
+    try {
+      const response = await API.get('/student/profile');
+      const url = response.profile?.resumeUrl;
+      if (url) window.open(url, '_blank', 'noopener');
+      else toast('Choose a resume in your profile or create one in Resume Studio first.', 'info');
+    } catch (err) {
+      toast('Could not load your profile resume: ' + err.message, 'danger');
+    }
     return;
   }
   try {
     const res = await ResumeApi.getResume(rId);
     if (res.success && res.data) {
+      if (res.data.sourceType === 'uploaded' && res.data.fileUrl) {
+        window.open(res.data.fileUrl, '_blank', 'noopener');
+        return;
+      }
       const win = window.open('', '_blank');
       const html = `
         <!DOCTYPE html>
@@ -1440,8 +1566,51 @@ async function loadProfile() {
       $('profile-save-status').innerHTML = `<span style="color:var(--success);">✓ Resume uploaded (${p.resumeOriginalName || 'Resume'})</span> <a href="${p.resumeUrl}" target="_blank" style="color:var(--primary);margin-left:8px;font-weight:600;">View Resume ↗</a>`;
     }
 
+    await loadProfileResumeOptions(p);
+
     setProfileEditMode(false);
   } catch (e) { console.error(e); }
+}
+
+async function loadProfileResumeOptions(profile) {
+  const select = $('profile-primary-resume-select');
+  const viewLink = $('profile-active-resume-view');
+  if (!select || !window.ResumeApi) return;
+
+  try {
+    const result = await ResumeApi.getAllResumes();
+    const resumes = result.data || [];
+    const profilePrimaryId = profile.primaryResume?._id || profile.primaryResume || '';
+    const primary = resumes.find((resume) => resume._id === profilePrimaryId)
+      || resumes.find((resume) => resume.isPrimary)
+      || null;
+
+    select.replaceChildren();
+    if (!resumes.length) {
+      select.add(new Option('Upload a resume or create one in Resume Studio', ''));
+      select.disabled = true;
+      viewLink.hidden = true;
+      return;
+    }
+
+    select.add(new Option(primary ? `Profile default — ${primary.title}` : 'Choose the resume to use by default', ''));
+    resumes.forEach((resume) => {
+      const kind = resume.sourceType === 'uploaded' ? 'Uploaded file' : (resume.targetRole || 'Studio resume');
+      select.add(new Option(`${resume.title || 'Untitled resume'} · ${kind}`, resume._id));
+    });
+    select.disabled = false;
+    select.value = primary?._id || '';
+
+    if (primary && viewLink) {
+      viewLink.href = primary.sourceType === 'uploaded' ? primary.fileUrl : `/api/resumes/${primary._id}/view`;
+      viewLink.hidden = false;
+    } else if (viewLink) {
+      viewLink.hidden = true;
+    }
+  } catch (error) {
+    select.replaceChildren(new Option('Resume list unavailable', ''));
+    select.disabled = true;
+  }
 }
 
 function cancelProfileEdit() {

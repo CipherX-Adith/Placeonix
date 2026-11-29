@@ -8,6 +8,14 @@ const resumeSchema = new mongoose.Schema(
       required: true,
       index: true,
     },
+    sourceType: {
+      type: String,
+      enum: ['studio', 'uploaded'],
+      default: 'studio',
+    },
+    fileUrl: { type: String, trim: true, default: '' },
+    originalFileName: { type: String, trim: true, default: '' },
+    sourceResume: { type: mongoose.Schema.Types.ObjectId, ref: 'Resume', default: null },
     title: {
       type: String,
       required: [true, 'Resume title is required'],

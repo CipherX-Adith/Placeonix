@@ -297,6 +297,22 @@ const Admin = {
         tbody.innerHTML = users
           .map((u) => {
             const roleBadge = u.role === 'admin' ? 'under-review' : u.role === 'recruiter' ? 'interview' : 'selected';
+            const isPro = Boolean(u.subscription && u.subscription.isPro);
+            const planLabel =
+              u.subscription?.plan === 'lifetime'
+                ? 'Lifetime'
+                : u.subscription?.plan === 'annual_pass'
+                ? '1 Year'
+                : u.subscription?.plan === 'custom_pro'
+                ? 'Custom Pro'
+                : 'Season Pass';
+
+            const expiryText = isPro
+              ? u.subscription?.expiresAt
+                ? `Exp: ${new Date(u.subscription.expiresAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}`
+                : 'Permanent (No Expiry)'
+              : '';
+
             return `
           <tr>
             <td>
@@ -318,6 +334,22 @@ const Admin = {
               }
             </td>
             <td>
+              ${
+                u.role === 'student'
+                  ? isPro
+                    ? `<div style="display:flex; flex-direction:column; gap:2px;">
+                        <span class="status-badge selected" style="background:#ecfdf5;color:#065f46;border-color:#a7f3d0;font-weight:700;">
+                          👑 PRO (${planLabel})
+                        </span>
+                        <span style="font-size:10.5px; color:#059669; font-weight:600;">${expiryText}</span>
+                       </div>`
+                    : `<span class="status-badge" style="background:#f1f5f9;color:#64748b;border-color:#cbd5e1;">
+                        Free Tier
+                       </span>`
+                  : `<span style="font-size:var(--text-xs);color:var(--gray-400);">N/A</span>`
+              }
+            </td>
+            <td>
               <span class="status-badge ${u.isActive ? 'selected' : 'rejected'}">
                 ${u.isActive ? 'Active' : 'Deactivated'}
               </span>
@@ -328,11 +360,22 @@ const Admin = {
                 u.role !== 'admin'
                   ? `
                 <div style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;">
-                  <button class="btn btn-sm ${u.isActive ? 'btn-secondary' : 'btn-primary'}" onclick="Admin.toggleUser('${u._id}')" style="${u.isActive ? 'color:var(--danger);' : ''}">
+                  ${
+                    u.role === 'student'
+                      ? isPro
+                        ? `<button class="btn btn-sm btn-outline" onclick="Admin.toggleSubscription('${u._id}', false)" style="color:#b91c1c;border-color:#fca5a5;padding:3px 8px;font-size:11.5px;font-weight:600;" title="Revoke Pro Access">
+                             Revoke Pro
+                           </button>`
+                        : `<button class="btn btn-sm btn-primary" onclick="Admin.openGrantSubscriptionModal('${u._id}', '${(u.name || 'Student').replace(/'/g, "\\'")}')" style="background:linear-gradient(135deg, #fbbf24, #d97706);color:#451a03;border:none;font-weight:800;padding:3px 8px;font-size:11.5px;" title="Grant Pro Pass to Student">
+                             👑 Enable Pro
+                           </button>`
+                      : ''
+                  }
+                  <button class="btn btn-sm ${u.isActive ? 'btn-secondary' : 'btn-primary'}" onclick="Admin.toggleUser('${u._id}')" style="${u.isActive ? 'color:var(--danger);' : ''} padding:3px 8px;font-size:11.5px;">
                     ${u.isActive ? 'Deactivate' : 'Activate'}
                   </button>
                   ${!u.isActive ? `
-                    <button class="btn btn-sm" onclick="Admin.deleteUser('${u._id}', '${(u.name || 'User').replace(/'/g, "\\'")}')" style="background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;padding:4px 8px;font-weight:600;" title="Permanently delete this deactivated account">
+                    <button class="btn btn-sm" onclick="Admin.deleteUser('${u._id}', '${(u.name || 'User').replace(/'/g, "\\'")}')" style="background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;padding:3px 8px;font-size:11.5px;font-weight:600;" title="Permanently delete this deactivated account">
                       🗑️ Delete
                     </button>
                   ` : ''}
@@ -347,7 +390,95 @@ const Admin = {
           .join('');
       }
     } catch (err) {
-      tbody.innerHTML = `<tr><td colspan="6" style="color: var(--danger);">Error: ${err.message}</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7" style="color: var(--danger);">Error: ${err.message}</td></tr>`;
+    }
+  },
+
+  openGrantSubscriptionModal(userId, userName) {
+    const modal = document.getElementById('modal-admin-grant-pro');
+    if (!modal) return;
+    document.getElementById('grant-pro-user-id').value = userId;
+    document.getElementById('grant-pro-user-name').textContent = userName;
+    
+    const planSelect = document.getElementById('grant-pro-plan-select');
+    if (planSelect) planSelect.value = 'season_pass';
+
+    this.onGrantPlanChange();
+    modal.style.display = 'flex';
+  },
+
+  closeGrantSubscriptionModal() {
+    const modal = document.getElementById('modal-admin-grant-pro');
+    if (modal) modal.style.display = 'none';
+  },
+
+  onGrantPlanChange() {
+    const plan = document.getElementById('grant-pro-plan-select')?.value || 'season_pass';
+    const iconEl = document.getElementById('grant-pro-info-icon');
+    const titleEl = document.getElementById('grant-pro-info-title');
+    const descEl = document.getElementById('grant-pro-info-desc');
+
+    if (plan === 'lifetime') {
+      if (iconEl) iconEl.textContent = '🚀';
+      if (titleEl) titleEl.textContent = 'Campus Lifetime Pro';
+      if (descEl) {
+        descEl.innerHTML = `
+          • Validity: <strong>Permanent / Lifetime Access (No Expiry)</strong>.<br/>
+          • Uncapped access to all current &amp; future company drive archives, advanced system design, and AI mock interviews.
+        `;
+      }
+    } else {
+      if (iconEl) iconEl.textContent = '🎓';
+      if (titleEl) titleEl.textContent = 'Placement Season Pass (2025/2026)';
+      if (descEl) {
+        descEl.innerHTML = `
+          • Validity: <strong>6 Months (180 Days)</strong> from today.<br/>
+          • Full access to all 500+ LeetCode DSA questions, 2025/2026 drive recalls, and code IDE.
+        `;
+      }
+    }
+  },
+
+  async submitGrantSubscription(e) {
+    if (e) e.preventDefault();
+    const userId = document.getElementById('grant-pro-user-id')?.value;
+    const plan = document.getElementById('grant-pro-plan-select')?.value || 'season_pass';
+
+    if (!userId) return;
+
+    try {
+      const res = await apiFetch(`/admin/users/${userId}/subscription`, {
+        method: 'PUT',
+        body: JSON.stringify({ isPro: true, plan }),
+      });
+
+      if (res.success) {
+        showToast(res.message || 'Placement Pro Pass activated successfully!', 'success');
+        this.closeGrantSubscriptionModal();
+        this.loadUsers();
+      }
+    } catch (err) {
+      showToast(err.message, 'danger');
+    }
+  },
+
+  async toggleSubscription(userId, isPro) {
+    if (!isPro && !confirm('Are you sure you want to revoke Placement Pro Pass access for this student?')) {
+      return;
+    }
+
+    try {
+      const res = await apiFetch(`/admin/users/${userId}/subscription`, {
+        method: 'PUT',
+        body: JSON.stringify({ isPro }),
+      });
+
+      if (res.success) {
+        showToast(res.message, isPro ? 'success' : 'info');
+        this.loadUsers();
+      }
+    } catch (err) {
+      showToast(err.message, 'danger');
     }
   },
 

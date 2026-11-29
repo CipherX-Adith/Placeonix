@@ -31,6 +31,7 @@ const sendTokenResponse = (user, statusCode, res, message = 'Success', extra = {
       designation: user.designation || '',
       isEmailVerified: user.isEmailVerified || false,
       isActive: user.isActive,
+      subscription: user.subscription || { isPro: false, plan: 'none' },
     },
     ...extra,
   });

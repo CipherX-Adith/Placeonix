@@ -31,6 +31,15 @@ async function extractTextFromResume(filePath, mimeType) {
   try {
     const dataBuffer = fs.readFileSync(filePath);
 
+    // DOCX is a ZIP container. Reading it as UTF-8 produces XML fragments and
+    // binary bytes, which makes every downstream field heuristic unreliable.
+    if (filePath.toLowerCase().endsWith('.docx') || mimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+      const mammoth = require('mammoth');
+      const result = await mammoth.extractRawText({ buffer: dataBuffer });
+      if (result.value && result.value.trim().length > 10) return result.value;
+      return '';
+    }
+
     // 1. Attempt PDF extraction via pdf-parse
     if (filePath.endsWith('.pdf') || mimeType === 'application/pdf') {
       try {
@@ -63,7 +72,13 @@ async function extractTextFromResume(filePath, mimeType) {
       }
     }
 
-    // 2. Fallback for text, docx, doc
+    // Legacy .doc uses a proprietary binary format. Do not feed binary data to
+    // the profile parser, because it creates convincing but incorrect values.
+    if (filePath.toLowerCase().endsWith('.doc') || mimeType === 'application/msword') {
+      return '';
+    }
+
+    // Plain-text fallback.
     const rawString = dataBuffer.toString('utf-8');
     const cleaned = rawString.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F]/g, ' ');
     return cleaned;
@@ -85,7 +100,7 @@ function parseResumeText(rawText) {
     return { extractedFieldsCount: 0, fields: {} };
   }
 
-  const text = rawText.replace(/\r\n/g, '\n');
+  const text = rawText.replace(/\r\n/g, '\n').replace(/[\u00a0\u200b]/g, ' ');
   const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
 
   const extracted = {};
@@ -113,7 +128,7 @@ function parseResumeText(rawText) {
     line = line.replace(/^(name\s*[:\-])\s*/i, '').trim();
 
     if (
-      !/resume|curriculum|vitae|profile|page\s*\d|contact|email|phone|objective|about|summary|skills|education|projects|experience|endobj|xref|trailer|stream/i.test(line) &&
+      !/resume|curriculum|vitae|profile|page\s*\d|contact|email|phone|objective|about|summary|skills|education|projects|experience|certifications|declaration|endobj|xref|trailer|stream/i.test(line) &&
       !line.includes('@') &&
       !line.includes('http') &&
       !line.includes('|') &&
@@ -134,11 +149,17 @@ function parseResumeText(rawText) {
   }
 
   // 4. Extract College / University
-  const collegeMatch = text.match(/(?:at|–|-|from|,)?\s*([A-Z][A-Za-z\s.,&]+(?:College of Engineering|College of Technology|College|University|Institute of Technology|National Institute of Technology|Institute|Campus|Academy)[A-Za-z\s.,&]*)/i);
-  if (collegeMatch && collegeMatch[1]) {
-    let collegeName = collegeMatch[1].trim();
-    collegeName = collegeName.replace(/^[-–—,]\s*/, '').replace(/\s*[-–—,]\s*$/, '').trim();
-    if (collegeName.length >= 6 && collegeName.length <= 80 && !collegeName.toLowerCase().includes('http')) {
+  const collegeLine = lines.find((line) =>
+    /\b(college|university|institute|iit|nit|school of engineering)\b/i.test(line) &&
+    !/https?:|linkedin|github/i.test(line)
+  );
+  if (collegeLine) {
+    const collegeName = collegeLine
+      .replace(/^(education|institution|university|college)\s*[:|\-–—]\s*/i, '')
+      .replace(/\s*\|\s*(b\.?tech|bachelor|master|cgpa|gpa|\d{4}).*$/i, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+    if (collegeName.length >= 6 && collegeName.length <= 100) {
       extracted.college = collegeName;
       count++;
     }
@@ -178,19 +199,18 @@ function parseResumeText(rawText) {
 
   // 8. Extract Passing / Graduation Year
   // Handle start year - Present (e.g., "2024 – Present" -> expected 2028 batch)
-  const startPresentMatch = text.match(/(202[0-9])\s*[-–—]\s*(?:present|current|ongoing|now)/i);
+  const educationText = lines.filter((line) => /education|b\.?tech|bachelor|master|college|university|institute|cgpa|gpa/i.test(line)).join('\n') || text;
+  const startPresentMatch = educationText.match(/(202[0-9])\s*[-–—]\s*(?:present|current|ongoing|now)/i);
   if (startPresentMatch) {
     const startYear = parseInt(startPresentMatch[1], 10);
     extracted.passingYear = startYear + 4;
     count++;
   } else {
-    const yearMatch = text.match(/(?:graduation|passing|batch|class of|expected)[\s:=#-]+(?:20)?(2[3-9]|30)\b/i) ||
-                      text.match(/202[0-9]\s*[-–—]\s*(202[3-9]|2030)/) ||
-                      text.match(/\b20(2[3-9]|30)\b/);
+    const yearMatch = educationText.match(/(?:graduation|passing|batch|class of|expected)[\s:=#-]+(202[3-9]|2030)\b/i) ||
+                      educationText.match(/202[0-9]\s*[-–—]\s*(202[3-9]|2030)/) ||
+                      educationText.match(/\b(202[3-9]|2030)\b/);
     if (yearMatch) {
-      const rawYear = yearMatch[1] || yearMatch[0];
-      const fullYear = rawYear.length === 2 ? `20${rawYear}` : rawYear;
-      const numYear = parseInt(fullYear, 10);
+      const numYear = parseInt(yearMatch[1] || yearMatch[0], 10);
       if (numYear >= 2023 && numYear <= 2030) {
         extracted.passingYear = numYear;
         count++;
@@ -271,7 +291,7 @@ function parseResumeText(rawText) {
     if (s.some(x => ['react', 'react.js', 'vue', 'angular', 'html', 'css', 'javascript'].includes(x))) roles.push('Frontend Developer');
     if (s.some(x => ['node.js', 'express', 'django', 'flask', 'spring boot', 'java', 'mongodb', 'postgresql', 'mysql'].includes(x))) roles.push('Backend Developer');
     if (roles.includes('Frontend Developer') && roles.includes('Backend Developer')) roles.push('Full Stack Engineer');
-    if (s.some(x => ['machine learning', 'python', 'deep learning', 'tensorflow', 'data science', 'ai'].includes(x))) roles.push('AI/ML Engineer');
+    if (s.some(x => ['machine learning', 'deep learning', 'tensorflow', 'pytorch', 'scikit-learn', 'data science', 'nlp', 'computer vision'].includes(x))) roles.push('AI/ML Engineer');
   }
   if (roles.length === 0) roles.push('Software Engineer', 'Graduate Engineer Trainee');
 

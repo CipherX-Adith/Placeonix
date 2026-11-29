@@ -5,10 +5,12 @@
   let allResumes = [];
   let activeResume = null;
   let activeSubTab = 'editor'; // 'editor' | 'optimizer'
+  let studioRoot = null;
 
   async function initStudio(rootElementId) {
     const root = document.getElementById(rootElementId);
     if (!root) return;
+    studioRoot = root;
 
     await loadResumesGallery(root);
   }
@@ -24,8 +26,8 @@
             <p class="studio-sub">Create role-specific, ATS-optimized resumes on top of your verified Placeonix Master Profile. Connect directly with hiring requirements.</p>
           </div>
           <div class="studio-hero-actions" style="display:flex; gap:10px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-outline" id="btn-hero-import-profile" style="background:rgba(255,255,255,0.18); border:1px solid rgba(255,255,255,0.4); color:#ffffff; font-weight:700; backdrop-filter:blur(4px);">
-              📥 Open Profile Resume in Studio
+        <button type="button" class="btn btn-outline" id="btn-hero-import-profile" style="background:rgba(255,255,255,0.18); border:1px solid rgba(255,255,255,0.4); color:#ffffff; font-weight:700; backdrop-filter:blur(4px);">
+              📥 Make an editable copy of my profile resume
             </button>
             <button type="button" class="btn btn-primary" id="btn-create-resume-modal" style="background:#ffffff; color:#1e1b4b; font-weight:800; border:none; box-shadow:0 4px 14px rgba(0,0,0,0.15);">
               + Create New Resume
@@ -120,25 +122,18 @@
     closeBtn?.addEventListener('click', () => modal.classList.add('hidden'));
     cancelBtn?.addEventListener('click', () => modal.classList.add('hidden'));
 
-    // 1-Click Hero Import from Profile Resume
+    // Open a safe studio copy while preserving the uploaded/profile original.
     heroImportBtn?.addEventListener('click', async () => {
       heroImportBtn.disabled = true;
-      heroImportBtn.textContent = 'Importing from Profile...';
+      heroImportBtn.textContent = 'Preparing a copy…';
       try {
-        const res = await ResumeApi.createResume({
-          title: 'Profile Master Resume',
-          targetRole: 'Software Development Engineer',
-          templateId: 'modern',
-          fromProfile: true,
-        });
-        if (res.success && res.data) {
-          openStudioWorkspace(root, res.data);
-        }
+        const resume = await createProfileResumeCopy();
+        if (resume) openStudioWorkspace(root, resume);
       } catch (err) {
-        alert('Could not import from profile: ' + err.message);
+        alert('Could not create a resume copy: ' + err.message);
       } finally {
         heroImportBtn.disabled = false;
-        heroImportBtn.textContent = '📥 Open Profile Resume in Studio';
+        heroImportBtn.textContent = '📥 Make an editable copy of my profile resume';
       }
     });
 
@@ -211,7 +206,7 @@
             </p>
             <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap;">
               <button type="button" class="btn btn-primary" id="btn-empty-import-profile" style="background:linear-gradient(135deg, #2563eb, #4f46e5); font-weight:700; padding:10px 22px; box-shadow:0 4px 14px rgba(37,99,235,0.25);">
-                ✨ Open Profile Resume in Studio
+                ✨ Create a resume from my profile
               </button>
               <button type="button" class="btn btn-outline" id="btn-empty-create" style="padding:10px 18px;">
                 + Build from Scratch
@@ -225,19 +220,12 @@
         document.getElementById('btn-empty-import-profile')?.addEventListener('click', async () => {
           const btn = document.getElementById('btn-empty-import-profile');
           btn.disabled = true;
-          btn.textContent = 'Importing from Profile...';
+          btn.textContent = 'Creating…';
           try {
-            const createRes = await ResumeApi.createResume({
-              title: 'Profile Master Resume',
-              targetRole: 'Software Development Engineer',
-              templateId: 'modern',
-              fromProfile: true,
-            });
-            if (createRes.success && createRes.data && root) {
-              openStudioWorkspace(root, createRes.data);
-            }
+            const resume = await createProfileResumeCopy();
+            if (resume && root) openStudioWorkspace(root, resume);
           } catch (err) {
-            alert('Could not import from profile: ' + err.message);
+            alert('Could not create a resume from your profile: ' + err.message);
             btn.disabled = false;
             btn.textContent = '✨ Open Profile Resume in Studio';
           }
@@ -253,46 +241,86 @@
         const tpl = TemplateManager.getTemplate(r.templateId);
         const health = r.healthScore || { overall: 0 };
         const updatedStr = r.updatedAt ? new Date(r.updatedAt).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Recently';
+        const isUploaded = r.sourceType === 'uploaded';
+        const previewUrl = isUploaded ? r.fileUrl : `/api/resumes/${r._id}/view`;
 
         return `
           <div class="resume-card ${r.isPrimary ? 'primary-active-card' : ''}" data-resume-id="${r._id}">
-            <div class="rc-top-bar">
-              <span class="rc-template-badge">${escapeHtml(tpl.name)}</span>
-              ${r.isPrimary ? `<span style="background:#10b981; color:#fff; font-size:10px; font-weight:800; padding:2px 8px; border-radius:12px; letter-spacing:0.5px;">⭐ ACTIVE PROFILE RESUME</span>` : ''}
+            <!-- Header Badges -->
+            <div class="rc-header">
+              <div class="rc-badges-wrap">
+                <span class="rc-template-badge">${isUploaded ? '📎 Uploaded Original' : escapeHtml(tpl.name)}</span>
+                ${r.isPrimary ? `<span class="rc-primary-badge">⭐ Active Profile Resume</span>` : ''}
+              </div>
               <span class="rc-updated">Updated ${updatedStr}</span>
             </div>
 
+            <!-- Body Details -->
             <div class="rc-body">
-              <h4 class="rc-title">${escapeHtml(r.title)}</h4>
-              <div class="rc-role">🎯 ${escapeHtml(r.targetRole || 'General')}</div>
-
-              <div class="rc-health-snippet">
-                <div class="rc-health-label">
-                  <span>Resume Health</span>
-                  <strong>${health.overall || 0}/100</strong>
-                </div>
-                <div class="rc-health-bar">
-                  <div class="rc-health-fill" style="width:${health.overall || 0}%;"></div>
-                </div>
+              <h4 class="rc-title" title="${escapeHtml(r.title)}">${escapeHtml(r.title)}</h4>
+              <div class="rc-role-tag">
+                <span class="rc-role-icon">${isUploaded ? '📄' : '🎯'}</span>
+                <span class="rc-role-text">${isUploaded ? escapeHtml(r.originalFileName || r.title) : escapeHtml(r.targetRole || 'General Role')}</span>
               </div>
+
+              ${isUploaded ? `
+                <div class="rc-upload-notice">
+                  <span>ℹ️ Original uploaded file. Create an editable copy to optimize for placement roles.</span>
+                </div>
+              ` : `
+                <div class="rc-health-container">
+                  <div class="rc-health-header">
+                    <span class="rc-health-title">ATS Health Score</span>
+                    <span class="rc-health-score ${health.overall >= 80 ? 'score-high' : health.overall >= 60 ? 'score-med' : 'score-low'}">${health.overall || 0}/100</span>
+                  </div>
+                  <div class="rc-health-track">
+                    <div class="rc-health-fill ${health.overall >= 80 ? 'fill-high' : health.overall >= 60 ? 'fill-med' : 'fill-low'}" style="width:${health.overall || 0}%;"></div>
+                  </div>
+                </div>
+              `}
             </div>
 
-            <div class="rc-actions">
-              <button type="button" class="btn btn-sm btn-primary rc-btn-edit" data-id="${r._id}">
-                ✏️ Edit
-              </button>
-              <button type="button" class="btn btn-sm btn-outline rc-btn-sync" data-id="${r._id}" style="background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe; font-weight:700;" title="Upload &amp; set as active resume for campus job applications">
-                🚀 Set Active
-              </button>
-              <a href="/api/resumes/${r._id}/view" target="_blank" class="btn btn-sm btn-outline" style="text-decoration:none; display:inline-flex; align-items:center;" title="Live Printable View">
-                👁️ View
-              </a>
-              <button type="button" class="btn btn-sm btn-secondary rc-btn-clone" data-id="${r._id}" title="Duplicate for another role">
-                📑 Duplicate
-              </button>
-              <button type="button" class="btn btn-sm btn-outline-danger rc-btn-del" data-id="${r._id}" title="Delete resume">
-                🗑️
-              </button>
+            <!-- Actions -->
+            <div class="rc-actions-wrapper">
+              <!-- Main Action Row -->
+              <div class="rc-primary-actions">
+                <button type="button" class="btn btn-primary rc-btn-edit" data-id="${r._id}">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+                  <span>${isUploaded ? 'Create Editable Copy' : 'Edit Resume'}</span>
+                </button>
+                <a href="${escapeHtml(previewUrl || '#')}" target="_blank" rel="noopener" class="btn btn-secondary rc-btn-preview" title="${isUploaded ? 'Open original file' : 'Preview & Print'}">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  <span>Preview</span>
+                </a>
+              </div>
+
+              <!-- Secondary Utility Actions Row -->
+              <div class="rc-secondary-actions">
+                ${!r.isPrimary ? `
+                  <button type="button" class="rc-util-btn rc-btn-sync" data-id="${r._id}" title="Set as default resume on your profile">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                    <span>Set as Default</span>
+                  </button>
+                ` : `
+                  <span class="rc-default-active-tag">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    <span>Default Resume</span>
+                  </span>
+                `}
+
+                <div class="rc-secondary-right">
+                  ${!isUploaded ? `
+                    <button type="button" class="rc-util-btn rc-btn-clone" data-id="${r._id}" title="Duplicate this resume">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                      <span>Duplicate</span>
+                    </button>
+                  ` : ''}
+                  <button type="button" class="rc-util-btn rc-util-danger rc-btn-del" data-id="${r._id}" title="Delete resume">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                    <span>Delete</span>
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         `;
@@ -301,10 +329,22 @@
       // Bind card actions
       const root = document.querySelector('.resume-studio-hub')?.parentElement;
       grid.querySelectorAll('.rc-btn-edit').forEach((btn) => {
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', async () => {
           const rId = btn.dataset.id;
           const found = allResumes.find(x => x._id === rId);
-          if (found && root) openStudioWorkspace(root, found);
+          if (!found || !root) return;
+          if (found.sourceType === 'uploaded') {
+            btn.disabled = true;
+            try {
+              const response = await ResumeApi.createEditableCopy(found._id, `${found.title || 'Uploaded Resume'} — Editable Copy`, found.targetRole);
+              if (response.data) openStudioWorkspace(root, response.data);
+            } catch (err) {
+              alert('Could not create an editable copy: ' + err.message);
+              btn.disabled = false;
+            }
+          } else {
+            openStudioWorkspace(root, found);
+          }
         });
       });
 
@@ -312,22 +352,21 @@
         btn.addEventListener('click', async () => {
           const rId = btn.dataset.id;
           btn.disabled = true;
-          btn.textContent = 'Uploading...';
+          btn.innerHTML = `<span>Updating...</span>`;
           try {
-            const res = await ResumeApi.syncToProfile(rId);
+            const res = await ResumeApi.setPrimary(rId);
             if (res.success) {
               if (typeof window.toast === 'function') {
-                toast('🚀 Set as active profile resume & synced attributes!', 'success');
+                toast('Profile resume updated. New applications will use it by default.', 'success');
               } else {
-                alert('🚀 Set as active profile resume & synced attributes!');
+                alert('Profile resume updated. New applications will use it by default.');
               }
               await fetchAndRenderResumes();
             }
           } catch (err) {
-            alert('Failed to upload to profile: ' + err.message);
-          } finally {
+            alert('Failed to set as default: ' + err.message);
             btn.disabled = false;
-            btn.textContent = '🚀 Set Active';
+            btn.innerHTML = `<span>Set as Default</span>`;
           }
         });
       });
@@ -366,6 +405,38 @@
     } catch (err) {
       grid.innerHTML = `<div class="error-state">Failed to load resumes: ${escapeHtml(err.message)}</div>`;
     }
+  }
+
+  async function createProfileResumeCopy() {
+    const result = await ResumeApi.getAllResumes();
+    const resumes = result.data || [];
+    const profileResume = resumes.find((resume) => resume.isPrimary)
+      || resumes.find((resume) => resume.sourceType === 'uploaded');
+
+    if (profileResume?.sourceType === 'uploaded') {
+      const copy = await ResumeApi.createEditableCopy(
+        profileResume._id,
+        `${profileResume.title || 'Uploaded Resume'} — Studio Copy`,
+        profileResume.targetRole || 'General Resume'
+      );
+      return copy.data;
+    }
+    if (profileResume) {
+      const copy = await ResumeApi.duplicateResume(
+        profileResume._id,
+        `${profileResume.title || 'Resume'} — Tailored Copy`,
+        profileResume.targetRole || 'General Resume'
+      );
+      return copy.data;
+    }
+
+    const created = await ResumeApi.createResume({
+      title: 'Profile Resume — Working Copy',
+      targetRole: 'General Resume',
+      templateId: 'modern',
+      fromProfile: true,
+    });
+    return created.data;
   }
 
   function openStudioWorkspace(root, resume) {
@@ -414,23 +485,7 @@
             <div id="studio-health-widget-wrap" class="studio-health-widget-wrap"></div>
 
             <!-- Live Printable Resume Preview Sheet -->
-            <div class="preview-sheet-container">
-              <div class="preview-sheet-toolbar">
-                <span class="preview-toolbar-label">📄 Live Dynamic Preview</span>
-                <div style="display:flex; align-items:center; gap:8px;">
-                  <label style="font-size:12px; font-weight:600; color:var(--gray-600);">Template:</label>
-                  <select id="preview-template-select" class="form-control" style="padding:4px 8px; font-size:12px; width:130px;">
-                    ${TemplateManager.getAllTemplates().map((t) => `
-                      <option value="${t.id}" ${t.id === (activeResume.templateId || 'modern') ? 'selected' : ''}>${t.name}</option>
-                    `).join('')}
-                  </select>
-                  <button type="button" class="btn btn-xs btn-outline" id="btn-print-preview" title="Print or Save as PDF">
-                    🖨️ Print / PDF
-                  </button>
-                </div>
-              </div>
-              <div id="studio-preview-render-target"></div>
-            </div>
+            <div id="studio-preview-render-target"></div>
           </div>
         </div>
       </div>
@@ -463,23 +518,18 @@
       JobOptimizer.init(activeResume._id, 'studio-optimizer-container');
     });
 
-    document.getElementById('preview-template-select')?.addEventListener('change', (e) => {
-      activeResume.templateId = e.target.value;
-      ResumeEditor.updateField('templateId', e.target.value);
-      ResumePreview.render('studio-preview-render-target', activeResume);
-    });
-
-    document.getElementById('btn-print-preview')?.addEventListener('click', () => {
-      window.print();
-    });
-
     // Initialize sub-controllers
     ResumeEditor.init('studio-editor-container', activeResume, (updatedData) => {
       activeResume = updatedData;
       ResumePreview.update(updatedData);
+      if (window.HealthAnalyzer) {
+        const health = HealthAnalyzer.analyze(activeResume);
+        const widgetWrap = document.getElementById('studio-health-widget-wrap');
+        if (widgetWrap) widgetWrap.innerHTML = HealthAnalyzer.renderWidget(health);
+      }
     });
 
-    ResumePreview.render('studio-preview-render-target', activeResume);
+    ResumePreview.init('studio-preview-render-target', activeResume);
 
     if (window.HealthAnalyzer) {
       const health = HealthAnalyzer.analyze(activeResume);
@@ -495,5 +545,10 @@
 
   window.ResumeStudio = {
     init: initStudio,
+    openResumeCopy: (resume) => {
+      if (!studioRoot || !resume) return false;
+      openStudioWorkspace(studioRoot, resume);
+      return true;
+    },
   };
 })();

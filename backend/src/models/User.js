@@ -61,6 +61,29 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    subscription: {
+      isPro: {
+        type: Boolean,
+        default: false,
+      },
+      plan: {
+        type: String,
+        enum: ['none', 'season_pass', 'lifetime'],
+        default: 'none',
+      },
+      activatedAt: {
+        type: Date,
+        default: null,
+      },
+      expiresAt: {
+        type: Date,
+        default: null,
+      },
+      grantedBy: {
+        type: String,
+        default: 'none', // 'payment', 'admin', 'coupon'
+      },
+    },
   },
   {
     timestamps: true,

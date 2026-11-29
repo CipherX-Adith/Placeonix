@@ -64,11 +64,22 @@
     },
 
     // Duplicate resume
-    duplicateResume: async (id, title, targetRole) => {
+    duplicateResume: async (id, title, targetRole, jobId = '') => {
       return request(`/resumes/${id}/duplicate`, {
+        method: 'POST',
+        body: JSON.stringify({ title, targetRole, jobId }),
+      });
+    },
+
+    createEditableCopy: async (id, title, targetRole) => {
+      return request(`/resumes/${id}/editable-copy`, {
         method: 'POST',
         body: JSON.stringify({ title, targetRole }),
       });
+    },
+
+    setPrimary: async (id) => {
+      return request(`/resumes/${id}/set-primary`, { method: 'POST' });
     },
 
     // AI Bullet Enhancer (Fact-Grounded)

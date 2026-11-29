@@ -14,6 +14,8 @@ const {
   importFromProfile,
   tailorResumeForRole,
   viewResumeRendered,
+  setPrimaryResume,
+  createEditableCopy,
 } = require('../controllers/resumeController');
 
 // Public / Authorized live view of rendered resume
@@ -36,6 +38,8 @@ router.route('/:id')
   .delete(authorize('student'), deleteResume);
 
 router.post('/:id/duplicate', authorize('student'), duplicateResume);
+router.post('/:id/editable-copy', authorize('student'), createEditableCopy);
+router.post('/:id/set-primary', authorize('student'), setPrimaryResume);
 router.post('/:id/optimize/:jobId', authorize('student'), optimizeResumeAgainstJob);
 router.post('/:id/tailor-for-role', authorize('student'), tailorResumeForRole);
 router.post('/:id/sync-to-profile', authorize('student'), syncResumeToProfile);

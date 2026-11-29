@@ -11,21 +11,36 @@
   <link rel="apple-touch-icon" href="images/apple-touch-icon.png?v=6" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
-<body>
+<body class="student-dashboard-page">
 <div class="app-shell">
 
   <!-- ── SIDEBAR ─────────────────────────────────────────────── -->
   <aside class="sidebar" id="sidebar">
-    <div class="sidebar-logo" style="display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:14px 18px;min-height:72px;border-bottom:1px solid var(--gray-100);gap:6px;">
+    <div class="sidebar-logo">
       <a href="index.html" style="display:flex;align-items:center;text-decoration:none;">
-        <img src="images/placeonix-logo-v2.png" alt="Placeonix – CONNECT • MATCH • GROW" style="height: 32px; width: auto; max-width: 155px; object-fit: contain; display: block;" />
+        <img src="images/placeonix-logo-v2.png" alt="Placeonix – CONNECT • MATCH • GROW" style="height: 30px; width: auto; max-width: 155px; object-fit: contain; display: block;" />
       </a>
       <span class="badge" style="background:#eff6ff;color:#2563eb;font-size:10px;font-weight:700;padding:2px 8px;border-radius:6px;border:1px solid #bfdbfe;letter-spacing:0.4px;text-transform:uppercase;">Student</span>
+      <button class="mobile-menu-close" id="mobile-menu-close" type="button" aria-label="Close dashboard menu">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="mobile-menu-account">
+      <button class="mobile-menu-account-profile" type="button" data-page="profile" aria-label="View profile">
+        <span class="user-avatar" id="mobile-menu-avatar">S</span>
+        <span class="mobile-menu-account-copy">
+          <strong id="mobile-menu-name">Student</strong>
+          <span>View profile</span>
+        </span>
+      </button>
+      <button class="mobile-menu-logout" id="mobile-menu-logout" type="button" aria-label="Sign out">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9"/></svg>
+        <span>Sign out</span>
+      </button>
     </div>
 
     <nav class="sidebar-nav">
-      <span class="nav-group-label">Main</span>
-
       <a class="nav-item active" href="#" data-page="home" id="nav-home">
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"/></svg>
         <span>Home</span>
@@ -46,41 +61,13 @@
         <span>Preparation</span>
       </a>
 
-      <span class="nav-group-label">Account</span>
-
-      <a class="nav-item" href="#" data-page="profile" id="nav-profile">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"/></svg>
-        <span>Profile</span>
-      </a>
-
       <a class="nav-item" href="#" data-page="resume-studio" id="nav-resume-studio">
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"/></svg>
         <span>Resume Studio <span class="nav-ai-badge">AI</span></span>
       </a>
-
-      <a class="nav-item" href="#" id="logout-btn">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 9V5.25A2.25 2.25 0 0 1 10.5 3h6a2.25 2.25 0 0 1 2.25 2.25v13.5A2.25 2.25 0 0 1 16.5 21h-6a2.25 2.25 0 0 1-2.25-2.25V15m-3 0-3-3m0 0 3-3m-3 3H15"/></svg>
-        <span>Sign Out</span>
-      </a>
     </nav>
-
-    <div class="sidebar-user">
-      <div class="user-avatar" id="sidebar-avatar">A</div>
-      <div class="user-meta">
-        <div class="name" id="sidebar-name">Student</div>
-        <div class="role">Student</div>
-        <div class="profile-bar">
-          <div class="profile-bar-label">
-            <span>Profile</span>
-            <span id="sidebar-profile-pct">0%</span>
-          </div>
-          <div class="progress-track">
-            <div class="progress-fill" id="sidebar-profile-fill" style="width:0%"></div>
-          </div>
-        </div>
-      </div>
-    </div>
   </aside>
+  <button class="dashboard-menu-backdrop" id="dashboard-menu-backdrop" type="button" aria-label="Close dashboard menu" hidden></button>
 
   <!-- ── MAIN ────────────────────────────────────────────────── -->
   <div class="main-content">
@@ -99,6 +86,9 @@
         <button class="icon-btn" id="notif-btn" aria-label="Notifications">
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0"/></svg>
           <span class="notification-dot hidden" id="notif-dot"></span>
+        </button>
+        <button class="icon-btn dashboard-profile-trigger" id="dashboard-profile-trigger" type="button" aria-label="Open dashboard menu" aria-controls="sidebar" aria-expanded="false">
+          <span class="dashboard-profile-avatar" id="dashboard-profile-avatar">S</span>
         </button>
         <!-- Notification panel -->
         <div class="notif-panel" id="notif-panel">
@@ -417,118 +407,216 @@
         </div>
       </div><!-- /page-applications -->
 
-      <!-- ═══════════════════════════════ PREPARATION PAGE ════ -->
+      <!-- ═══════════════════════════════ PREPARATION PAGE (GOATED PLACEMENT & LEETCODE ARENA) ════ -->
       <div id="page-preparation" style="display:none;">
-        <div style="margin-bottom:var(--space-6);">
-          <h1 class="section-title" style="font-size:var(--text-xl);">Preparation Hub</h1>
-          <p class="section-sub">Build skills, practice aptitude, and ace your campus placements</p>
+        
+        <!-- Header & Pro Pass Subscription Banner -->
+        <div class="prep-hero-pro-card" style="margin-bottom:var(--space-6); background:linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #312e81 100%); border-radius:var(--radius-xl); padding:28px 32px; color:#ffffff; position:relative; overflow:hidden; box-shadow:0 12px 32px rgba(15,23,42,0.18);">
+          <div style="position:absolute; top:-40px; right:-40px; width:220px; height:220px; background:radial-gradient(circle, rgba(99,102,241,0.3) 0%, rgba(99,102,241,0) 70%); border-radius:50%; pointer-events:none;"></div>
+          
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:20px; position:relative; z-index:1;">
+            <div style="max-width:700px;">
+              <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+                <span class="badge" style="background:linear-gradient(135deg, #fbbf24, #f59e0b); color:#78350f; font-weight:800; font-size:11px; padding:3px 10px; border-radius:999px; letter-spacing:0.5px;">PREPARATION LIBRARY</span>
+                <span id="prep-pro-status-badge" class="badge" style="background:rgba(255,255,255,0.15); color:#e0e7ff; font-weight:700; font-size:11px; padding:3px 10px; border-radius:999px;">🌟 Free Tier (Limited Access)</span>
+              </div>
+              <h1 style="font-size:24px; font-weight:900; letter-spacing:-0.5px; margin:0 0 8px; color:#ffffff;">Elite Campus Placement &amp; LeetCode DSA Arena</h1>
+              <p style="font-size:13.5px; color:#cbd5e1; line-height:1.5; margin:0;">
+                Practice DSA, aptitude, core CS, and interview skills. Free access includes three DSA problems; an active Pro pass unlocks the full question set and company drive archives.
+              </p>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:8px; align-items:flex-end;">
+              <button type="button" class="btn btn-primary" id="btn-open-subscription" style="background:linear-gradient(135deg, #fbbf24 0%, #d97706 100%); color:#451a03; border:none; font-weight:800; font-size:14px; padding:10px 22px; border-radius:var(--radius-lg); box-shadow:0 6px 18px rgba(245,158,11,0.35); transition:transform 0.2s;">
+                View Pro access
+              </button>
+              <span id="prep-subscription-hint" style="font-size:11px; color:#94a3b8; font-weight:600;">Free includes 3 DSA problems</span>
+            </div>
+          </div>
         </div>
 
-        <!-- Dynamic Campus Skill Readiness & Gap Analyzer -->
-        <div class="card p-5" style="margin-bottom:var(--space-6);background:linear-gradient(135deg, #f8faff 0%, #f0fdf4 100%);border:1px solid #bbf7d0;">
-          <div style="display:flex;align-items:center;gap:var(--space-3);margin-bottom:var(--space-4);">
-            <div style="width:40px;height:40px;border-radius:var(--radius-md);background:#059669;color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;">
-              📊
+        <!-- Goated Company Filter Bar -->
+        <div class="card p-4" style="margin-bottom:var(--space-5); background:#ffffff; border:1px solid var(--gray-200);">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span style="font-size:16px;">🏢</span>
+              <span style="font-size:13px; font-weight:800; color:#1e293b; text-transform:uppercase; letter-spacing:0.5px;">Company practice filters</span>
             </div>
-            <div>
-              <div style="font-size:var(--text-base);font-weight:700;color:#065f46;">Campus Skill Readiness &amp; Gap Analyzer</div>
-              <div style="font-size:var(--text-xs);color:#047857;">Real-time analysis compared with all live recruiter job requirements</div>
+            <div style="font-size:12px; color:var(--gray-500); font-weight:600;">
+              Filter the available practice set
             </div>
           </div>
-          <div id="prep-skill-gap-container">
-            <div class="loading-state"><div class="spinner"></div> Analyzing campus skill requirements…</div>
+          <div class="prep-company-filter-bar" id="prep-company-filters" style="display:flex; gap:8px; overflow-x:auto; padding-bottom:4px;">
+            <button type="button" class="company-chip-btn active" data-company="all">⭐ All Companies</button>
+            <button type="button" class="company-chip-btn" data-company="Google">🔷 Google</button>
+            <button type="button" class="company-chip-btn" data-company="Amazon">📦 Amazon</button>
+            <button type="button" class="company-chip-btn" data-company="Microsoft">🪟 Microsoft</button>
+            <button type="button" class="company-chip-btn" data-company="TCS">🔵 TCS (NQT / Digital / Prime)</button>
+            <button type="button" class="company-chip-btn" data-company="Wipro">🟣 Wipro (Elite / Turbo)</button>
+            <button type="button" class="company-chip-btn" data-company="Infosys">🔹 Infosys (SP / DSE)</button>
+            <button type="button" class="company-chip-btn" data-company="Cognizant">🔶 Cognizant (GenC / Elevate)</button>
+            <button type="button" class="company-chip-btn" data-company="Goldman Sachs">💰 Goldman Sachs</button>
           </div>
         </div>
 
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:var(--space-5);">
-
-          <!-- Aptitude -->
-          <div class="card p-5">
-            <div style="display:flex;align-items:center;gap:var(--space-3);margin-bottom:var(--space-4);">
-              <div style="width:40px;height:40px;border-radius:var(--radius-md);background:var(--blue-50);color:var(--primary);display:flex;align-items:center;justify-content:center;">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width:20px;height:20px;stroke-width:1.75"><path stroke-linecap="round" stroke-linejoin="round" d="m9 7.5 3 4.5m0 0 3-4.5M12 12v5.25M15 12H9M3 8.688c0-.864.933-1.406 1.683-.977l7.108 4.061a1.125 1.125 0 0 0 1.218 0l7.108-4.061A1.125 1.125 0 0 1 21 8.688v4.624A1.125 1.125 0 0 1 19.683 14.4l-7.108 4.061a1.125 1.125 0 0 1-1.218 0l-7.108-4.061A1.125 1.125 0 0 1 3 13.312V8.688Z"/></svg>
-              </div>
-              <div>
-                <div style="font-size:var(--text-base);font-weight:700;">Aptitude</div>
-                <div style="font-size:var(--text-xs);color:var(--gray-500);">Quantitative · Logical · Verbal</div>
-              </div>
-            </div>
-            <div style="display:flex;flex-direction:column;gap:var(--space-2);">
-              <button class="btn btn-secondary btn-full prep-btn" id="btn-apt-quant" style="justify-content:flex-start;">📐 Quantitative Reasoning</button>
-              <button class="btn btn-secondary btn-full prep-btn" id="btn-apt-logic" style="justify-content:flex-start;">🧩 Logical Reasoning</button>
-              <button class="btn btn-secondary btn-full prep-btn" id="btn-apt-verbal" style="justify-content:flex-start;">📖 Verbal Ability</button>
-              <button class="btn btn-secondary btn-full prep-btn" id="btn-apt-di" style="justify-content:flex-start;">🔢 Data Interpretation</button>
-            </div>
-            <div style="margin-top:var(--space-3);padding:var(--space-3);background:#eff6ff;border:1px solid #bfdbfe;border-radius:var(--radius-md);font-size:var(--text-xs);color:#1e40af;font-weight:500;">
-              ✨ <strong>Interactive Tests Active:</strong> Click any topic to start practice quizzes with instant step-by-step solutions!
-            </div>
-          </div>
-
-          <!-- Technical -->
-          <div class="card p-5">
-            <div style="display:flex;align-items:center;gap:var(--space-3);margin-bottom:var(--space-4);">
-              <div style="width:40px;height:40px;border-radius:var(--radius-md);background:var(--success-bg);color:var(--success);display:flex;align-items:center;justify-content:center;">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width:20px;height:20px;stroke-width:1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M17.25 6.75 22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3-4.5 16.5"/></svg>
-              </div>
-              <div>
-                <div style="font-size:var(--text-base);font-weight:700;">Technical</div>
-                <div style="font-size:var(--text-xs);color:var(--gray-500);">DSA · DBMS · OS · Networks</div>
-              </div>
-            </div>
-            <div style="display:flex;flex-direction:column;gap:var(--space-2);">
-              <button class="btn btn-secondary btn-full prep-btn" id="btn-tech-dsa" style="justify-content:flex-start;">🌳 Data Structures & Algorithms</button>
-              <button class="btn btn-secondary btn-full prep-btn" id="btn-tech-dbms" style="justify-content:flex-start;">🗄️ Database Management Systems</button>
-              <button class="btn btn-secondary btn-full prep-btn" id="btn-tech-os" style="justify-content:flex-start;">💻 Operating Systems</button>
-              <button class="btn btn-secondary btn-full prep-btn" id="btn-tech-cn" style="justify-content:flex-start;">🌐 Computer Networks</button>
-            </div>
-            <div style="margin-top:var(--space-3);padding:var(--space-3);background:#ecfdf5;border:1px solid #a7f3d0;border-radius:var(--radius-md);font-size:var(--text-xs);color:#065f46;font-weight:500;">
-              ⚡ <strong>Core CS Cheat Sheets:</strong> High-frequency interview Q&As, code snippets & key concepts.
-            </div>
-          </div>
-
-          <!-- Interview Prep -->
-          <div class="card p-5">
-            <div style="display:flex;align-items:center;gap:var(--space-3);margin-bottom:var(--space-4);">
-              <div style="width:40px;height:40px;border-radius:var(--radius-md);background:var(--warning-bg);color:var(--warning);display:flex;align-items:center;justify-content:center;">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width:20px;height:20px;stroke-width:1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 8.511c.884.284 1.5 1.128 1.5 2.097v4.286c0 1.136-.847 2.1-1.98 2.193-.34.027-.68.052-1.02.072v3.091l-3-3c-1.354 0-2.694-.055-4.02-.163a2.115 2.115 0 0 1-.825-.242m9.345-8.334a2.126 2.126 0 0 0-.476-.095 48.64 48.64 0 0 0-8.048 0c-1.131.094-1.976 1.057-1.976 2.192v4.286c0 .837.46 1.58 1.155 1.951m9.345-8.334V6.637c0-1.621-1.152-3.026-2.76-3.235A48.455 48.455 0 0 0 11.25 3c-2.115 0-4.198.137-6.24.402-1.608.209-2.76 1.614-2.76 3.235v6.226c0 1.621 1.152 3.026 2.76 3.235.577.075 1.157.14 1.74.194V21l4.155-4.155"/></svg>
-              </div>
-              <div>
-                <div style="font-size:var(--text-base);font-weight:700;">Interview Prep</div>
-                <div style="font-size:var(--text-xs);color:var(--gray-500);">Technical · HR · Company-specific</div>
-              </div>
-            </div>
-            <div style="display:flex;flex-direction:column;gap:var(--space-2);">
-              <button class="btn btn-secondary btn-full prep-btn" id="btn-int-hr" style="justify-content:flex-start;">🤝 HR Interview Questions & STAR Method</button>
-              <button class="btn btn-secondary btn-full prep-btn" id="btn-int-tech" style="justify-content:flex-start;">⚙️ Technical Interview Blueprint</button>
-              <button class="btn btn-secondary btn-full prep-btn" id="btn-int-patterns" style="justify-content:flex-start;">🏢 Company-specific Hiring Patterns</button>
-              <button class="btn btn-secondary btn-full prep-btn" id="btn-int-mock" style="justify-content:flex-start;">🎭 Interactive AI Mock Interview</button>
-            </div>
-            <div style="margin-top:var(--space-3);padding:var(--space-3);background:#fffbeb;border:1px solid #fde68a;border-radius:var(--radius-md);font-size:var(--text-xs);color:#92400e;font-weight:500;">
-              🎯 <strong>Top Recruiter Patterns:</strong> Real interview questions from TCS, Infosys, Amazon, Cognizant & AI Mock simulator.
-            </div>
-          </div>
-
-          <!-- Resume Builder -->
-          <div class="card p-5">
-            <div style="display:flex;align-items:center;gap:var(--space-3);margin-bottom:var(--space-4);">
-              <div style="width:40px;height:40px;border-radius:var(--radius-md);background:var(--danger-bg);color:var(--danger);display:flex;align-items:center;justify-content:center;">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width:20px;height:20px;stroke-width:1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"/></svg>
-              </div>
-              <div>
-                <div style="font-size:var(--text-base);font-weight:700;">Resume</div>
-                <div style="font-size:var(--text-xs);color:var(--gray-500);">Upload · Analyze · Improve</div>
-              </div>
-            </div>
-            <div style="display:flex;flex-direction:column;gap:var(--space-2);">
-              <button class="btn btn-primary btn-full" id="prep-upload-resume">📎 Upload / Update Resume</button>
-              <button class="btn btn-secondary btn-full prep-btn" id="btn-resume-score" style="justify-content:flex-start;">📊 ATS Resume Score & Diagnostics</button>
-              <button class="btn btn-secondary btn-full prep-btn" id="btn-resume-tips" style="justify-content:flex-start;">✨ High-Impact Templates & Verbs</button>
-            </div>
-            <div id="resume-upload-status" style="margin-top:var(--space-3);font-size:var(--text-xs);color:var(--gray-500);"></div>
-            <input type="file" id="resume-file-input" accept=".pdf,.doc,.docx" style="display:none;" />
-          </div>
-
+        <!-- Main Category Navigation Bar -->
+        <div style="display:flex; gap:10px; margin-bottom:var(--space-5); overflow-x:auto; padding-bottom:4px; border-bottom:2px solid var(--gray-200);">
+          <button type="button" class="prep-tab-nav-btn active" data-tab="dsa-arena" id="prep-nav-dsa">
+            🔥 LeetCode &amp; DSA Arena <span class="badge" style="background:#dbeafe; color:#1e40af; font-size:11px; margin-left:6px;" id="count-dsa-badge">12</span>
+          </button>
+          <button type="button" class="prep-tab-nav-btn" data-tab="drive-archives" id="prep-nav-archives">
+            🏢 Drive Previous &amp; Askable (2025/2026) <span class="badge" style="background:#fef3c7; color:#92400e; font-size:11px; margin-left:6px;" id="count-archives-badge">10</span>
+          </button>
+          <button type="button" class="prep-tab-nav-btn" data-tab="aptitude" id="prep-nav-aptitude">
+            📐 Aptitude &amp; Speed Math <span class="badge" style="background:#e0e7ff; color:#3730a3; font-size:11px; margin-left:6px;">4 Modules</span>
+          </button>
+          <button type="button" class="prep-tab-nav-btn" data-tab="core-cs" id="prep-nav-core-cs">
+            💻 Core CS (DBMS / OS / CN) <span class="badge" style="background:#dcfce7; color:#166534; font-size:11px; margin-left:6px;">4 Topics</span>
+          </button>
+          <button type="button" class="prep-tab-nav-btn" data-tab="interview-hr" id="prep-nav-interview">
+            🤝 HR &amp; Mock Interview <span class="badge" style="background:#fae8ff; color:#86198f; font-size:11px; margin-left:6px;">STAR &amp; AI</span>
+          </button>
         </div>
+
+        <!-- Search & Sub-Filter Strip -->
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:var(--space-5); flex-wrap:wrap;">
+          <div style="display:flex; gap:10px; flex:1; min-width:280px;">
+            <input type="text" id="prep-search-input" class="form-control" placeholder="🔍 Search question title, pattern (e.g. Two Pointers, DP, Graphs)..." />
+          </div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <select id="prep-difficulty-filter" class="form-control" style="width:140px; font-size:13px; font-weight:600;">
+              <option value="all">All Difficulties</option>
+              <option value="Easy">🟢 Easy</option>
+              <option value="Medium">🟡 Medium</option>
+              <option value="Hard">🔴 Hard</option>
+            </select>
+            <select id="prep-topic-filter" class="form-control" style="width:160px; font-size:13px; font-weight:600;">
+              <option value="all">All DSA Topics</option>
+              <option value="Arrays">Arrays &amp; Strings</option>
+              <option value="DP">Dynamic Programming</option>
+              <option value="Trees">Trees &amp; Binary Search</option>
+              <option value="Graphs">Graphs &amp; BFS/DFS</option>
+              <option value="Linked Lists">Linked Lists &amp; Stacks</option>
+              <option value="Greedy">Greedy &amp; Two Pointers</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Content Area: Tab 1 (LeetCode & DSA Arena) -->
+        <div id="prep-tab-content-dsa" class="prep-tab-view">
+          <div id="prep-questions-grid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(360px, 1fr)); gap:16px;">
+            <!-- Questions rendered by prep-hub.js -->
+          </div>
+        </div>
+
+        <!-- Content Area: Tab 2 (Drive Previous & Askable Archives) -->
+        <div id="prep-tab-content-archives" class="prep-tab-view hidden">
+          <div id="prep-archives-grid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(360px, 1fr)); gap:16px;">
+            <!-- Drive Archives rendered by prep-hub.js -->
+          </div>
+        </div>
+
+        <!-- Content Area: Tab 3 (Aptitude & Quizzes) -->
+        <div id="prep-tab-content-aptitude" class="prep-tab-view hidden">
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:var(--space-5);">
+            <!-- Aptitude cards -->
+            <div class="card p-5">
+              <div style="display:flex; align-items:center; gap:var(--space-3); margin-bottom:var(--space-4);">
+                <div style="width:40px; height:40px; border-radius:var(--radius-md); background:var(--blue-50); color:var(--primary); display:flex; align-items:center; justify-content:center; font-size:20px;">📐</div>
+                <div>
+                  <div style="font-size:var(--text-base); font-weight:700;">Quantitative Reasoning</div>
+                  <div style="font-size:var(--text-xs); color:var(--gray-500);">Speed Math · Arithmetic · Algebra</div>
+                </div>
+              </div>
+              <button class="btn btn-primary btn-full prep-btn" id="btn-apt-quant" style="justify-content:center;">🎯 Start Quant Practice Quiz</button>
+            </div>
+
+            <div class="card p-5">
+              <div style="display:flex; align-items:center; gap:var(--space-3); margin-bottom:var(--space-4);">
+                <div style="width:40px; height:40px; border-radius:var(--radius-md); background:var(--purple-50); color:#7c3aed; display:flex; align-items:center; justify-content:center; font-size:20px;">🧩</div>
+                <div>
+                  <div style="font-size:var(--text-base); font-weight:700;">Logical Reasoning</div>
+                  <div style="font-size:var(--text-xs); color:var(--gray-500);">Syllogisms · Puzzles · Coding</div>
+                </div>
+              </div>
+              <button class="btn btn-primary btn-full prep-btn" id="btn-apt-logic" style="justify-content:center; background:#7c3aed; border-color:#6d28d9;">🎯 Start Logical Practice Quiz</button>
+            </div>
+
+            <div class="card p-5">
+              <div style="display:flex; align-items:center; gap:var(--space-3); margin-bottom:var(--space-4);">
+                <div style="width:40px; height:40px; border-radius:var(--radius-md); background:var(--emerald-50); color:#059669; display:flex; align-items:center; justify-content:center; font-size:20px;">📖</div>
+                <div>
+                  <div style="font-size:var(--text-base); font-weight:700;">Verbal Ability</div>
+                  <div style="font-size:var(--text-xs); color:var(--gray-500);">Grammar · Comprehension · Vocab</div>
+                </div>
+              </div>
+              <button class="btn btn-primary btn-full prep-btn" id="btn-apt-verbal" style="justify-content:center; background:#059669; border-color:#047857;">🎯 Start Verbal Practice Quiz</button>
+            </div>
+
+            <div class="card p-5">
+              <div style="display:flex; align-items:center; gap:var(--space-3); margin-bottom:var(--space-4);">
+                <div style="width:40px; height:40px; border-radius:var(--radius-md); background:var(--amber-50); color:#d97706; display:flex; align-items:center; justify-content:center; font-size:20px;">🔢</div>
+                <div>
+                  <div style="font-size:var(--text-base); font-weight:700;">Data Interpretation</div>
+                  <div style="font-size:var(--text-xs); color:var(--gray-500);">Charts · Graphs · Caselets</div>
+                </div>
+              </div>
+              <button class="btn btn-primary btn-full prep-btn" id="btn-apt-di" style="justify-content:center; background:#d97706; border-color:#b45309;">🎯 Start DI Practice Quiz</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Content Area: Tab 4 (Core CS Mastery) -->
+        <div id="prep-tab-content-core-cs" class="prep-tab-view hidden">
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:var(--space-5);">
+            <div class="card p-5">
+              <div style="font-size:16px; font-weight:800; margin-bottom:8px; color:#1e293b;">🗄️ Database Management Systems (DBMS)</div>
+              <p style="font-size:12.5px; color:var(--gray-600); margin-bottom:14px;">SQL Queries, Normalization (1NF to BCNF), Indexing, ACID Properties, Transactions.</p>
+              <button class="btn btn-outline-primary btn-full prep-btn" id="btn-tech-dbms">Open DBMS Interview Toolkit</button>
+            </div>
+            <div class="card p-5">
+              <div style="font-size:16px; font-weight:800; margin-bottom:8px; color:#1e293b;">💻 Operating Systems (OS)</div>
+              <p style="font-size:12.5px; color:var(--gray-600); margin-bottom:14px;">Processes vs Threads, CPU Scheduling, Deadlocks, Virtual Memory &amp; Paging.</p>
+              <button class="btn btn-outline-primary btn-full prep-btn" id="btn-tech-os">Open OS Interview Toolkit</button>
+            </div>
+            <div class="card p-5">
+              <div style="font-size:16px; font-weight:800; margin-bottom:8px; color:#1e293b;">🌐 Computer Networks (CN)</div>
+              <p style="font-size:12.5px; color:var(--gray-600); margin-bottom:14px;">OSI &amp; TCP/IP Models, HTTP/HTTPS, DNS, Handshake, Socket Programming.</p>
+              <button class="btn btn-outline-primary btn-full prep-btn" id="btn-tech-cn">Open Networks Interview Toolkit</button>
+            </div>
+            <div class="card p-5">
+              <div style="font-size:16px; font-weight:800; margin-bottom:8px; color:#1e293b;">🌳 Data Structures &amp; Complexity</div>
+              <p style="font-size:12.5px; color:var(--gray-600); margin-bottom:14px;">Big-O notation, Sorting algorithms, Tree traversals, Graph representation.</p>
+              <button class="btn btn-outline-primary btn-full prep-btn" id="btn-tech-dsa">Open DSA Cheat Sheet</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Content Area: Tab 5 (Interview Prep & HR STAR) -->
+        <div id="prep-tab-content-interview-hr" class="prep-tab-view hidden">
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:var(--space-5);">
+            <div class="card p-5">
+              <div style="font-size:16px; font-weight:800; margin-bottom:8px; color:#1e293b;">🤝 HR Interview Questions &amp; STAR Method</div>
+              <p style="font-size:12.5px; color:var(--gray-600); margin-bottom:14px;">How to answer "Tell me about yourself", "Why should we hire you", conflict resolution with STAR.</p>
+              <button class="btn btn-primary btn-full prep-btn" id="btn-int-hr">Open HR Questions &amp; Models</button>
+            </div>
+            <div class="card p-5">
+              <div style="font-size:16px; font-weight:800; margin-bottom:8px; color:#1e293b;">⚙️ Technical Interview Blueprint</div>
+              <p style="font-size:12.5px; color:var(--gray-600); margin-bottom:14px;">Live whiteboard coding communication, system walkthroughs, and problem breakdown techniques.</p>
+              <button class="btn btn-secondary btn-full prep-btn" id="btn-int-tech">Open Tech Interview Blueprint</button>
+            </div>
+            <div class="card p-5">
+              <div style="font-size:16px; font-weight:800; margin-bottom:8px; color:#1e293b;">🏢 Company-Specific Hiring Patterns</div>
+              <p style="font-size:12.5px; color:var(--gray-600); margin-bottom:14px;">Recruitment stages, cutoff scores, and evaluation matrices for TCS, Infosys, Amazon, Wipro &amp; Cognizant.</p>
+              <button class="btn btn-secondary btn-full prep-btn" id="btn-int-patterns">View Hiring Patterns</button>
+            </div>
+            <div class="card p-5">
+              <div style="font-size:16px; font-weight:800; margin-bottom:8px; color:#1e293b;">🤝 Behavioral answer practice</div>
+              <p style="font-size:12.5px; color:var(--gray-600); margin-bottom:14px;">Draft a STAR response to a common interview prompt. Automated feedback is not available.</p>
+              <button class="btn btn-primary btn-full prep-btn" id="btn-int-mock" style="background:linear-gradient(135deg, #7c3aed, #4f46e5); color:#fff; border:none;">Open practice prompt</button>
+            </div>
+          </div>
+        </div>
+
       </div><!-- /page-preparation -->
 
       <!-- ═══════════════════════════════ PROFILE PAGE ════════ -->
@@ -558,7 +646,7 @@
                   <span class="badge" style="background:#e0e7ff;color:#3730a3;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;">SMART PROFILE DEVELOPER</span>
                 </div>
                 <p style="font-size:var(--text-sm);color:#475569;line-height:1.5;margin:0 0 var(--space-3);">
-                  Develop and auto-fill your Master Profile by uploading an external resume (PDF/DOCX) or synchronizing directly from any tailored resume you created in <strong>Resume Studio</strong>.
+                  Develop and auto-fill your Master Profile by uploading a text-based PDF, DOCX, or TXT resume, or by synchronizing any tailored resume you created in <strong>Resume Studio</strong>.
                 </p>
                 <div id="ai-parse-chips" style="display:none;flex-wrap:wrap;gap:6px;margin-top:var(--space-2);"></div>
               </div>
@@ -574,7 +662,7 @@
                 </button>
               </div>
               <input type="file" id="ai-resume-file" accept=".pdf,.doc,.docx,.txt" style="display:none;" />
-              <div id="ai-upload-status" style="font-size:var(--text-xs);color:#475569;font-weight:500;">Supported: PDF, DOC, DOCX, TXT or Resume Studio</div>
+              <div id="ai-upload-status" style="font-size:var(--text-xs);color:#475569;font-weight:500;">Supported: text-based PDF, DOCX, TXT, or Resume Studio</div>
             </div>
           </div>
 
@@ -770,6 +858,16 @@
                 <input type="file" id="profile-resume-file" accept=".pdf,.doc,.docx" style="display:none;" />
               </div>
               <div id="profile-save-status" style="margin-top:var(--space-3);font-size:var(--text-sm);"></div>
+              <div class="profile-default-resume-card">
+                <label class="form-label" for="profile-primary-resume-select">Resume used for your profile and applications</label>
+                <select class="form-control" id="profile-primary-resume-select">
+                  <option value="">Loading resumes…</option>
+                </select>
+                <div class="profile-default-resume-footer">
+                  <span>New applications use this resume unless you choose another.</span>
+                  <a id="profile-active-resume-view" href="#" target="_blank" rel="noopener" hidden>View selected resume ↗</a>
+                </div>
+              </div>
             </form>
           </div>
         </div>
@@ -900,6 +998,178 @@
         ✨ Open Resume Studio
       </button>
       <button class="btn btn-sm btn-secondary" id="modal-import-studio-cancel">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Placement Pro Subscription Modal -->
+<div class="modal-overlay" id="modal-prep-subscription" style="display:none;">
+  <div class="modal" style="max-width: 680px; width: 100%; border-radius: 16px; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.25);">
+    <div class="modal-header" style="background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%); color: #ffffff; padding: 22px 24px; border-bottom: 1px solid rgba(255,255,255,0.1);">
+      <div style="display:flex; align-items:center; gap: 12px;">
+        <div style="width:44px; height:44px; border-radius:12px; background:linear-gradient(135deg, #fbbf24, #f59e0b); display:flex; align-items:center; justify-content:center; font-size:22px; color:#451a03; box-shadow:0 4px 14px rgba(245,158,11,0.4);">
+          👑
+        </div>
+        <div>
+          <h2 class="modal-title" style="font-size: 19px; font-weight: 800; color:#ffffff; margin: 0;">Unlock Placeonix Placement Pro Pass</h2>
+          <div style="font-size: 12.5px; color: #cbd5e1; margin-top:2px;">Full DSA library and company drive archives for active subscribers</div>
+        </div>
+      </div>
+      <button class="modal-close" id="modal-subscription-close" style="color:#ffffff;">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" style="padding: 24px; max-height: 520px; overflow-y: auto; background:#f8fafc;">
+      
+      <!-- Value Proposition Grid -->
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:20px;">
+        <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:10px; padding:12px 14px; display:flex; gap:10px; align-items:center;">
+          <span style="font-size:20px;">⚡</span>
+          <div>
+            <div style="font-size:13px; font-weight:700; color:#1e293b;">Full DSA question set</div>
+            <div style="font-size:11.5px; color:#64748b;">Filter by topic, difficulty, and company</div>
+          </div>
+        </div>
+        <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:10px; padding:12px 14px; display:flex; gap:10px; align-items:center;">
+          <span style="font-size:20px;">💻</span>
+          <div>
+            <div style="font-size:13px; font-weight:700; color:#1e293b;">Company drive archives</div>
+            <div style="font-size:11.5px; color:#64748b;">Practice previous drive questions</div>
+          </div>
+        </div>
+        <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:10px; padding:12px 14px; display:flex; gap:10px; align-items:center;">
+          <span style="font-size:20px;">🏢</span>
+          <div>
+            <div style="font-size:13px; font-weight:700; color:#1e293b;">Aptitude and core CS</div>
+            <div style="font-size:11.5px; color:#64748b;">Available to every student</div>
+          </div>
+        </div>
+        <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:10px; padding:12px 14px; display:flex; gap:10px; align-items:center;">
+          <span style="font-size:20px;">🎭</span>
+          <div>
+            <div style="font-size:13px; font-weight:700; color:#1e293b;">Practice editorials</div>
+            <div style="font-size:11.5px; color:#64748b;">Review explanations with each problem</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pricing Cards -->
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;">
+        <!-- Plan 1: Season Pass -->
+        <div class="sub-plan-card active-plan" style="border:2px solid #2563eb; background:#eff6ff; border-radius:12px; padding:18px; position:relative; cursor:pointer;" id="plan-season-pass">
+          <div style="position:absolute; top:-10px; right:12px; background:#2563eb; color:#ffffff; font-size:10px; font-weight:800; padding:2px 8px; border-radius:999px;">MOST POPULAR</div>
+          <div style="font-size:14px; font-weight:800; color:#1e293b;">Placement Season Pass</div>
+          <div style="font-size:12px; color:#64748b; margin-bottom:10px;">Full access for a fixed term</div>
+          <div style="font-size:13px;font-weight:700;color:#334155">Term and price will be shown at checkout</div>
+        </div>
+
+        <!-- Plan 2: Lifetime Pass -->
+        <div class="sub-plan-card" style="border:1px solid #cbd5e1; background:#ffffff; border-radius:12px; padding:18px; cursor:pointer;" id="plan-lifetime-pass">
+          <div style="font-size:14px; font-weight:800; color:#1e293b;">Campus Lifetime Pro</div>
+          <div style="font-size:12px; color:#64748b; margin-bottom:10px;">One-time pass with no expiry</div>
+          <div style="font-size:13px;font-weight:700;color:#334155">Price will be shown at checkout</div>
+        </div>
+      </div>
+
+      <div style="background:#ecfdf5; border:1px solid #a7f3d0; border-radius:8px; padding:10px 14px; font-size:12px; color:#065f46; display:flex; align-items:center; gap:8px;">
+        <span>ℹ️</span>
+        <span>Checkout is being set up. This screen will not activate a pass or charge your account.</span>
+      </div>
+    </div>
+    <div class="modal-footer" style="background: #ffffff; border-top: 1px solid var(--gray-200); padding:16px 24px; display: flex; justify-content: space-between; align-items: center;">
+      <button class="btn btn-secondary" id="modal-subscription-cancel">Close</button>
+      <button class="btn btn-primary" id="btn-activate-subscription-pro" style="background:linear-gradient(135deg, #2563eb 0%, #4f46e5 100%); font-weight:800; padding:10px 24px; box-shadow:0 4px 14px rgba(37,99,235,0.3);">
+        Continue when checkout is available
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Interactive LeetCode Problem & Code IDE Modal -->
+<div class="modal-overlay" id="modal-prep-coding" style="display:none;">
+  <div class="modal modal-prep-ide" style="max-width: 960px; width: 95%; max-height: 90vh; border-radius: 16px; overflow: hidden; display:flex; flex-direction:column;">
+    <div class="modal-header" style="background: #0f172a; color: #ffffff; padding: 14px 20px; border-bottom: 1px solid #334155;">
+      <div style="display:flex; align-items:center; gap: 10px; flex-wrap:wrap;">
+        <span id="ide-modal-badge" class="badge" style="background:#22c55e; color:#052e16; font-weight:800; font-size:11px; padding:3px 8px; border-radius:6px;">EASY</span>
+        <h2 class="modal-title" id="ide-modal-title" style="font-size: 16px; font-weight: 800; color:#ffffff; margin: 0;">1. Two Sum</h2>
+        <span id="ide-modal-companies" style="font-size:11.5px; color:#94a3b8; margin-left:6px;">Google, Amazon, TCS Digital</span>
+      </div>
+      <button class="modal-close" id="ide-modal-close" style="color:#ffffff;">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="modal-body" style="padding:0; display:grid; grid-template-columns: 1fr 1fr; flex:1; min-height: 480px; max-height: calc(90vh - 120px); overflow:hidden;">
+      <!-- Left: Problem Description & Editorial Tabs -->
+      <div style="border-right:1px solid #e2e8f0; display:flex; flex-direction:column; background:#ffffff; overflow-y:auto; padding:18px;">
+        <div style="display:flex; gap:12px; border-bottom:1px solid #e2e8f0; padding-bottom:8px; margin-bottom:14px;">
+          <button type="button" class="btn btn-xs btn-outline-primary active" id="ide-tab-desc-btn" style="font-weight:700;">📖 Problem Statement</button>
+          <button type="button" class="btn btn-xs btn-outline" id="ide-tab-editorial-btn" style="font-weight:700;">💡 Optimal Solution &amp; O(N)</button>
+        </div>
+
+        <div id="ide-pane-description">
+          <div id="ide-problem-description" style="font-size:13px; color:#334155; line-height:1.6; margin-bottom:14px;">
+            Given an array of integers <code>nums</code> and an integer <code>target</code>, return indices of the two numbers such that they add up to target.
+          </div>
+          
+          <div style="font-size:12px; font-weight:800; text-transform:uppercase; color:#64748b; margin-bottom:6px;">Example 1:</div>
+          <div id="ide-example-box" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 12px; font-family:monospace; font-size:12px; color:#0f172a; margin-bottom:14px;">
+            <strong>Input:</strong> nums = [2,7,11,15], target = 9<br/>
+            <strong>Output:</strong> [0,1]<br/>
+            <strong>Explanation:</strong> Because nums[0] + nums[1] == 9, we return [0, 1].
+          </div>
+
+          <div style="font-size:12px; font-weight:800; text-transform:uppercase; color:#64748b; margin-bottom:6px;">Constraints:</div>
+          <ul id="ide-constraints-list" style="font-size:12px; color:#64748b; padding-left:18px; margin:0; line-height:1.5;">
+            <li>2 &le; nums.length &le; 10<sup>4</sup></li>
+            <li>-10<sup>9</sup> &le; nums[i] &le; 10<sup>9</sup></li>
+            <li>Exactly one valid answer exists.</li>
+          </ul>
+        </div>
+
+        <div id="ide-pane-editorial" class="hidden">
+          <div id="ide-editorial-content" style="font-size:13px; color:#334155; line-height:1.6;">
+            <!-- Editorial code & complexity injected dynamically -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Code Editor & Test Runner -->
+      <div style="background:#0f172a; display:flex; flex-direction:column; overflow:hidden;">
+        <div style="background:#1e293b; padding:8px 14px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #334155;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <label style="font-size:11.5px; font-weight:700; color:#94a3b8;">Language:</label>
+            <select id="ide-lang-select" style="background:#0f172a; color:#e2e8f0; border:1px solid #475569; border-radius:6px; font-size:12px; padding:3px 8px;">
+              <option value="python">Python 3</option>
+              <option value="cpp">C++ (GCC 12)</option>
+              <option value="java">Java 17</option>
+              <option value="javascript">JavaScript (ES6)</option>
+            </select>
+          </div>
+          <span style="font-size:11px; color:#fbbf24; font-family:monospace;">Editor only · execution unavailable</span>
+        </div>
+
+        <div style="flex:1; position:relative; overflow:hidden;">
+          <textarea id="ide-code-editor" style="width:100%; height:100%; background:#0f172a; color:#38bdf8; font-family:'Fira Code', 'Consolas', monospace; font-size:13px; line-height:1.5; padding:14px; border:none; outline:none; resize:none; box-sizing:border-box;" spellcheck="false"></textarea>
+        </div>
+
+        <!-- Terminal Output / Test Result -->
+        <div id="ide-output-console" style="background:#020617; border-top:1px solid #334155; padding:12px 14px; max-height:130px; overflow-y:auto; font-family:monospace; font-size:11.5px; color:#94a3b8;">
+          <span style="color:#fbbf24;">Editor only.</span> Code execution and submission evaluation are not available.
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer" style="background: #0f172a; border-top: 1px solid #334155; padding:12px 20px; display: flex; justify-content: space-between; align-items: center;">
+      <button class="btn btn-sm btn-outline" id="ide-reset-code-btn" style="color:#94a3b8; border-color:#334155;">🔄 Reset Code</button>
+      <div style="display:flex; gap:10px;">
+        <button class="btn btn-sm btn-secondary" id="ide-run-code-btn" style="background:#334155; color:#94a3b8; border:none; font-weight:700;" disabled>
+          Execution unavailable
+        </button>
+        <button class="btn btn-sm btn-primary" id="ide-submit-code-btn" style="background:#334155; color:#94a3b8; border:none; font-weight:700;" disabled>
+          Evaluation unavailable
+        </button>
+      </div>
     </div>
   </div>
 </div>

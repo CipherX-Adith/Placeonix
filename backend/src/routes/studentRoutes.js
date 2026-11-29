@@ -10,6 +10,8 @@ const {
   withdrawApplication,
   getDashboardSummary,
   parseResumeAndAutoFill,
+  activateSubscription,
+  getSubscriptionStatus,
 } = require('../controllers/studentController');
 const { protect, authorize } = require('../middleware/auth');
 const upload = require('../middleware/upload');
@@ -32,5 +34,7 @@ router.delete('/applications/:id', withdrawApplication);
 router.put('/applications/:id/withdraw', withdrawApplication);
 router.post('/applications/:id/withdraw', withdrawApplication);
 router.get('/dashboard-summary', getDashboardSummary);
+router.post('/subscription/activate', activateSubscription);
+router.get('/subscription/status', getSubscriptionStatus);
 
 module.exports = router;

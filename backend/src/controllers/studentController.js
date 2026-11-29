@@ -3,6 +3,8 @@ const Job = require('../models/Job');
 const Application = require('../models/Application');
 const Notification = require('../models/Notification');
 const User = require('../models/User');
+const Resume = require('../models/Resume');
+const path = require('path');
 
 /* =========================================================
    MATCH SCORE ENGINE
@@ -269,6 +271,38 @@ exports.updateProfile = async (req, res, next) => {
 
 const { extractTextFromResume, parseResumeText } = require('../utils/aiResumeParser');
 
+function buildProfileUpdateFromResume(fields, resumeUrl, originalName, existingProfile) {
+  const updateData = { resumeUrl, resumeOriginalName: originalName };
+  const assign = (key, value) => {
+    if (value !== undefined && value !== null && value !== '') updateData[key] = value;
+  };
+
+  assign('college', fields.college);
+  assign('rollNo', fields.rollNo);
+  assign('phone', fields.phone);
+  assign('branch', fields.branch);
+  if (Number.isFinite(fields.cgpa) && fields.cgpa >= 0 && fields.cgpa <= 10) updateData.cgpa = fields.cgpa;
+  if (Number.isInteger(fields.passingYear)) updateData.passingYear = fields.passingYear;
+  if (Number.isInteger(fields.backlogs) && fields.backlogs >= 0) updateData.backlogs = fields.backlogs;
+  if (Array.isArray(fields.skills) && fields.skills.length) {
+    updateData.skills = [...new Set([...(existingProfile?.skills || []), ...fields.skills])];
+  }
+  assign('linkedin', fields.linkedin);
+  assign('github', fields.github);
+  assign('bio', fields.bio);
+  if (Array.isArray(fields.prefLocations)) updateData['preferences.locations'] = fields.prefLocations;
+  if (Array.isArray(fields.prefJobTypes)) updateData['preferences.jobTypes'] = fields.prefJobTypes;
+  if (Array.isArray(fields.prefRoles)) updateData['preferences.roles'] = fields.prefRoles;
+
+  const rollNo = updateData.rollNo || existingProfile?.rollNo;
+  const phone = updateData.phone || existingProfile?.phone;
+  const branch = updateData.branch || existingProfile?.branch;
+  const cgpa = updateData.cgpa ?? existingProfile?.cgpa;
+  const passingYear = updateData.passingYear || existingProfile?.passingYear;
+  updateData.isProfileComplete = Boolean(rollNo && phone && branch && Number(cgpa) > 0 && passingYear);
+  return updateData;
+}
+
 // ── UPLOAD & AI PARSE Resume ────────────────────────────────
 exports.uploadResume = async (req, res, next) => {
   try {
@@ -276,13 +310,19 @@ exports.uploadResume = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Please select a resume file (PDF/DOC/DOCX)' });
     }
     const resumePath = `/uploads/resumes/${req.file.filename}`;
-    const profile = await StudentProfile.findOneAndUpdate(
+    const profile = await StudentProfile.findOne({ user: req.user.id });
+    const text = await extractTextFromResume(req.file.path, req.file.mimetype);
+    const parseResult = parseResumeText(text);
+    const fields = parseResult.fields || {};
+    const profileUpdate = buildProfileUpdateFromResume(fields, resumePath, req.file.originalname, profile);
+    const uploadedResume = await createUploadedResume({ req, profile, file: req.file, resumePath, fields });
+    const updatedProfile = await StudentProfile.findOneAndUpdate(
       { user: req.user.id },
-      { $set: { resumeUrl: resumePath, resumeOriginalName: req.file.originalname } },
-      { new: true, upsert: true }
+      { $set: { ...profileUpdate, primaryResume: uploadedResume._id } },
+      { new: true, upsert: true, runValidators: true }
     ).populate('user', 'name email');
 
-    res.status(200).json({ success: true, message: 'Resume uploaded!', resumeUrl: resumePath, profile });
+    res.status(200).json({ success: true, message: parseResult.extractedFieldsCount ? 'Resume uploaded and profile details updated where they could be read.' : 'Resume uploaded, but no profile details could be read from this file.', extractedCount: parseResult.extractedFieldsCount, extracted: fields, resumeUrl: resumePath, profile: updatedProfile, resume: uploadedResume });
   } catch (error) { next(error); }
 };
 
@@ -298,7 +338,12 @@ exports.parseResumeAndAutoFill = async (req, res, next) => {
     const resumeUrl = `/uploads/resumes/${req.file.filename}`;
 
     // 1. Extract raw text from file
-    const rawText = await extractTextFromResume(filePath, mimeType);
+    let rawText = '';
+    try {
+      rawText = await extractTextFromResume(filePath, mimeType);
+    } catch (extractErr) {
+      console.warn('AI Resume text extraction warning:', extractErr.message);
+    }
 
     // 2. Intelligent AI parsing of fields
     const parseResult = parseResumeText(rawText);
@@ -312,38 +357,16 @@ exports.parseResumeAndAutoFill = async (req, res, next) => {
       await User.findByIdAndUpdate(req.user.id, userUpdate);
     }
 
-    // 4. Prepare update object for StudentProfile
-    const updateData = {
-      resumeUrl,
-      resumeOriginalName: req.file.originalname,
-    };
-
-    if (fields.college) updateData.college = fields.college;
-    if (fields.rollNo) updateData.rollNo = fields.rollNo;
-    if (fields.phone) updateData.phone = fields.phone;
-    if (fields.branch) updateData.branch = fields.branch;
-    if (fields.cgpa) updateData.cgpa = fields.cgpa;
-    if (fields.passingYear) updateData.passingYear = fields.passingYear;
-    if (fields.backlogs !== undefined) updateData.backlogs = fields.backlogs;
-    if (fields.skills && fields.skills.length > 0) updateData.skills = fields.skills;
-    if (fields.linkedin) updateData.linkedin = fields.linkedin;
-    if (fields.github) updateData.github = fields.github;
-    if (fields.bio) updateData.bio = fields.bio;
-    if (fields.prefLocations) updateData['preferences.locations'] = fields.prefLocations;
-    if (fields.prefJobTypes) updateData['preferences.jobTypes'] = fields.prefJobTypes;
-    if (fields.prefRoles) updateData['preferences.roles'] = fields.prefRoles;
-
     const existingProfile = await StudentProfile.findOne({ user: req.user.id });
-    const rollNo = fields.rollNo || existingProfile?.rollNo;
-    const phone = fields.phone || existingProfile?.phone;
-    const branch = fields.branch || existingProfile?.branch;
-    const cgpa = fields.cgpa || existingProfile?.cgpa;
-    const passingYear = fields.passingYear || existingProfile?.passingYear;
-    updateData.isProfileComplete = Boolean(rollNo && phone && branch && cgpa && passingYear);
+    const updateData = buildProfileUpdateFromResume(fields, resumeUrl, req.file.originalname, existingProfile);
 
+    // 4. Create uploaded resume record in database
+    const uploadedResume = await createUploadedResume({ req, profile: existingProfile, file: req.file, resumePath: resumeUrl, fields });
+
+    // 5. Update student profile with extracted details and primary resume atomically
     const updatedProfile = await StudentProfile.findOneAndUpdate(
       { user: req.user.id },
-      { $set: updateData },
+      { $set: { ...updateData, primaryResume: uploadedResume._id } },
       { new: true, upsert: true, runValidators: true }
     ).populate('user', 'name email role');
 
@@ -351,29 +374,76 @@ exports.parseResumeAndAutoFill = async (req, res, next) => {
     await Notification.create({
       recipient: req.user.id,
       title: '✨ Profile Auto-Filled by AI',
-      message: `Placeonix AI successfully extracted ${parseResult.extractedFieldsCount} details from your resume (${req.file.originalname})!`,
+      message: parseResult.extractedFieldsCount > 0
+        ? `Placeonix AI successfully extracted ${parseResult.extractedFieldsCount} details from your resume (${req.file.originalname})!`
+        : `Your resume (${req.file.originalname}) was uploaded and attached to your profile.`,
       type: 'system',
       link: '/student-dashboard.html#profile',
     });
 
     res.status(200).json({
       success: true,
-      message: `✨ Placeonix AI successfully extracted ${parseResult.extractedFieldsCount} profile fields!`,
-      extractedCount: parseResult.extractedFieldsCount,
+      message: parseResult.extractedFieldsCount > 0
+        ? `✨ Placeonix AI successfully extracted ${parseResult.extractedFieldsCount} profile fields!`
+        : `Resume uploaded and attached to your profile.`,
+      extractedCount: parseResult.extractedFieldsCount || 0,
       extracted: fields,
       profile: updatedProfile,
       resumeUrl,
+      resume: uploadedResume,
     });
   } catch (error) {
     next(error);
   }
 };
 
+async function createUploadedResume({ req, profile, file, resumePath, fields = {} }) {
+  const baseName = path.basename(file.originalname, path.extname(file.originalname)).trim() || 'Uploaded Resume';
+  const education = (fields.college || fields.cgpa || fields.passingYear || fields.branch)
+    ? [{
+        institution: fields.college || profile?.college || '',
+        degree: '',
+        fieldOfStudy: fields.branch || profile?.branch || '',
+        cgpa: fields.cgpa ? `${fields.cgpa} / 10` : profile?.cgpa ? `${profile.cgpa} / 10` : '',
+        passingYear: fields.passingYear ? String(fields.passingYear) : profile?.passingYear ? String(profile.passingYear) : '',
+        coursework: '',
+      }]
+    : [];
+  const skills = fields.skills || profile?.skills || [];
+
+  await Resume.updateMany({ student: req.user.id }, { $set: { isPrimary: false } });
+  return Resume.create({
+    student: req.user.id,
+    sourceType: 'uploaded',
+    title: baseName,
+    targetRole: profile?.preferences?.roles?.[0] || 'General Resume',
+    fileUrl: resumePath,
+    originalFileName: file.originalname,
+    isPrimary: true,
+    personalInfo: {
+      fullName: fields.name || req.user.name || '',
+      email: fields.email || req.user.email || '',
+      phone: fields.phone || profile?.phone || '',
+      location: profile?.preferences?.locations?.[0] || '',
+      linkedin: fields.linkedin || profile?.linkedin || '',
+      github: fields.github || profile?.github || '',
+      summary: profile?.bio || '',
+    },
+    education,
+    skillsCategorized: skills.length ? [{ category: 'Skills extracted from uploaded resume', skills }] : [],
+    projects: [],
+    experience: [],
+    achievements: [],
+    certifications: [],
+    leadership: [],
+  });
+}
+
 // ── GET Jobs with Match Scores ──────────────────────────────
 exports.getAvailableJobs = async (req, res, next) => {
   try {
     const profile = await StudentProfile.findOne({ user: req.user.id });
-    const jobs = await Job.find({ status: 'active' })
+    const jobs = await Job.find({ status: 'active', deadline: { $gt: new Date() } })
       .populate('company', 'name website industry location logoUrl verifiedStatus')
       .populate('drive', 'title startDate endDate status')
       .sort({ createdAt: -1 });
@@ -421,6 +491,7 @@ exports.applyForJob = async (req, res, next) => {
     const job = await Job.findById(jobId).populate('company', 'name');
     if (!job) return res.status(404).json({ success: false, message: 'Job posting not found.' });
     if (job.status !== 'active') return res.status(400).json({ success: false, message: 'This job is no longer active.' });
+    if (job.deadline && new Date(job.deadline) <= new Date()) return res.status(400).json({ success: false, message: 'The application deadline has passed.' });
 
     const existingApp = await Application.findOne({ job: jobId, student: req.user.id });
     if (existingApp) return res.status(400).json({ success: false, message: 'You have already applied for this job.' });
@@ -429,10 +500,24 @@ exports.applyForJob = async (req, res, next) => {
     let resumeSnapshotData = profile.resumeUrl || '';
     let chosenResumeRef = null;
 
-    if (selectedResumeId) {
-      const Resume = require('../models/Resume');
-      const customResume = await Resume.findOne({ _id: selectedResumeId, student: req.user.id });
-      if (customResume) {
+    const defaultResume = selectedResumeId
+      ? await Resume.findOne({ _id: selectedResumeId, student: req.user.id, status: 'active' })
+      : profile.primaryResume
+        ? await Resume.findOne({ _id: profile.primaryResume, student: req.user.id, status: 'active' })
+        : await Resume.findOne({ student: req.user.id, isPrimary: true }).sort({ updatedAt: -1 });
+    if (defaultResume) {
+      const customResume = defaultResume;
+      if (customResume.sourceType === 'uploaded') {
+        chosenResumeRef = customResume._id;
+        resumeSnapshotData = {
+          resumeId: customResume._id,
+          title: customResume.title,
+          originalFileName: customResume.originalFileName,
+          fileUrl: customResume.fileUrl,
+          sourceType: customResume.sourceType,
+          appliedAtSnapshot: new Date(),
+        };
+      } else {
         chosenResumeRef = customResume._id;
         resumeSnapshotData = {
           resumeId: customResume._id,
@@ -455,7 +540,6 @@ exports.applyForJob = async (req, res, next) => {
       }
     } else if (!profile.resumeUrl) {
       // Check if student has at least one Placeonix Studio resume
-      const Resume = require('../models/Resume');
       const studioResume = await Resume.findOne({ student: req.user.id, status: 'active' }).sort({ isPrimary: -1, updatedAt: -1 });
       if (studioResume) {
         chosenResumeRef = studioResume._id;
@@ -584,3 +668,45 @@ exports.getMatchScore = async (req, res, next) => {
     res.status(200).json({ success: true, ...match });
   } catch (error) { next(error); }
 };
+
+// Checkout must be completed by a payment provider before Pro is granted.
+// This endpoint intentionally fails closed until a provider is configured.
+exports.activateSubscription = async (req, res, next) => {
+  return res.status(503).json({
+    success: false,
+    code: 'CHECKOUT_UNAVAILABLE',
+    message: 'Checkout is not available yet. Pro access is only activated after a verified payment or an administrator grant.',
+  });
+};
+
+// ── Get Student Subscription Status ────────────────────────
+// @route   GET /api/student/subscription/status
+// @access  Private (Student)
+exports.getSubscriptionStatus = async (req, res, next) => {
+  try {
+    const user = await User.findById(req.user.id);
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+
+    const rawSubscription = user.subscription || {};
+    const expiresAt = rawSubscription.expiresAt || null;
+    const isExpired = Boolean(expiresAt && new Date(expiresAt).getTime() <= Date.now());
+    const isPro = Boolean(rawSubscription.isPro && !isExpired);
+    const subscription = {
+      ...(rawSubscription.toObject?.() || rawSubscription),
+      isPro,
+      plan: isPro ? rawSubscription.plan : 'none',
+      expiresAt,
+      status: isPro ? 'active' : rawSubscription.isPro && isExpired ? 'expired' : 'inactive',
+    };
+
+    res.status(200).json({
+      success: true,
+      subscription,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+

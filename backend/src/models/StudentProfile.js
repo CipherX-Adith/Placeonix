@@ -64,6 +64,11 @@ const studentProfileSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    primaryResume: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Resume',
+      default: null,
+    },
     linkedin: {
       type: String,
       default: '',

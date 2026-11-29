@@ -1,6 +1,6 @@
 /**
  * Placeonix Resume Studio — Section Editor & Form Manager
- * Includes 1-Click Profile Pull, AI Job-Title Tailoring, and Direct Upload to Profile.
+ * Includes profile import, role analysis, and explicit profile-default selection.
  */
 (function () {
   let activeResume = null;
@@ -22,11 +22,30 @@
               <label class="form-label" style="font-size:11px; text-transform:uppercase; letter-spacing:0.5px; color:var(--gray-500); font-weight:700;">Resume Title</label>
               <input type="text" id="ed-resume-title" class="form-control" value="${escapeHtml(activeResume.title || 'General Resume')}" />
             </div>
-            <div class="form-group" style="flex:1; margin-bottom:0;">
-              <label class="form-label" style="font-size:11px; text-transform:uppercase; letter-spacing:0.5px; color:var(--gray-500); font-weight:700;">Target Career Role</label>
-              <div style="display:flex; gap:6px;">
-                <input type="text" id="ed-target-role" class="form-control" value="${escapeHtml(activeResume.targetRole || 'Software Engineer')}" />
-                <button type="button" class="btn btn-sm btn-outline-primary" id="ed-quick-tailor-btn" title="AI Tailor for this role">
+            <div class="form-group" style="flex:1.2; margin-bottom:0;">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <label class="form-label" style="font-size:11px; text-transform:uppercase; letter-spacing:0.5px; color:var(--gray-500); font-weight:700; margin-bottom:2px;">Target Job Role &amp; Resume Style</label>
+                <span id="ed-style-recommendation-pill" style="font-size:11px; font-weight:700; color:#2563eb; background:#eff6ff; padding:2px 8px; border-radius:12px; border:1px solid #bfdbfe;">✨ Style: Technical</span>
+              </div>
+              <div style="display:flex; gap:6px; align-items:center;">
+                <select id="ed-target-role-select" class="form-control" style="font-weight:600; color:#1e293b; background-color:#ffffff;">
+                  <option value="Software Development Engineer (SDE)">Software Development Engineer (SDE) → Technical Style</option>
+                  <option value="Full Stack Web Developer">Full Stack Web Developer → Modern Tech Style</option>
+                  <option value="Frontend & UI/UX Developer">Frontend & UI/UX Developer → Modern Tech Style</option>
+                  <option value="Backend & Cloud Systems">Backend & Cloud Systems → Technical Style</option>
+                  <option value="Data Scientist & AI / ML">Data Scientist & AI / ML → Minimal ATS Style</option>
+                  <option value="DevOps & SRE Engineer">DevOps & SRE Engineer → Technical Style</option>
+                  <option value="Cybersecurity Analyst">Cybersecurity Analyst → Technical Style</option>
+                  <option value="Product Manager & Analyst">Product Manager & Analyst → Executive Corporate</option>
+                  <option value="Academic & Research Scholar">Academic & Research Scholar → Academic Clean</option>
+                  <option value="General Campus Placement">General Campus Placement → Modern Tech Style</option>
+                  <option value="Custom">Custom Target Role...</option>
+                </select>
+                <input type="text" id="ed-target-role-custom" class="form-control hidden" placeholder="Enter custom target role" value="${escapeHtml(activeResume.targetRole || '')}" style="max-width:180px;" />
+                <button type="button" class="btn btn-sm btn-outline-primary" id="ed-apply-recommended-style-btn" title="Switch resume template to recommended style" style="white-space:nowrap; padding:5px 9px;">
+                  🎨 Apply Style
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-primary" id="ed-quick-tailor-btn" title="AI Tailor for this role" style="white-space:nowrap; padding:5px 9px;">
                   🎯 Tailor
                 </button>
               </div>
@@ -38,7 +57,7 @@
               📥 Pull from Profile
             </button>
             <button type="button" class="btn btn-sm btn-primary" id="ed-sync-profile-btn" style="background:linear-gradient(135deg, #2563eb, #4f46e5); color:#ffffff; font-weight:700; box-shadow:0 2px 8px rgba(37,99,235,0.25);" title="Upload &amp; set as active resume for campus job applications">
-              🚀 Upload to Profile
+              ✓ Set as Profile Default
             </button>
             <button type="button" class="btn btn-sm btn-outline" id="ed-view-rendered-btn" title="Open live printable view">
               👁️ View PDF / Print
@@ -242,18 +261,86 @@
     });
   }
 
+  const ROLE_STYLE_MAP = {
+    'Software Development Engineer (SDE)': { template: 'technical', label: 'Technical & Engineering' },
+    'Full Stack Web Developer': { template: 'modern', label: 'Modern Tech Pro' },
+    'Frontend & UI/UX Developer': { template: 'modern', label: 'Modern Tech Pro' },
+    'Backend & Cloud Systems': { template: 'technical', label: 'Technical & Engineering' },
+    'Data Scientist & AI / ML': { template: 'minimal', label: 'Minimal ATS Clean' },
+    'DevOps & SRE Engineer': { template: 'technical', label: 'Technical & Engineering' },
+    'Cybersecurity Analyst': { template: 'technical', label: 'Technical & Engineering' },
+    'Product Manager & Analyst': { template: 'executive', label: 'Executive Corporate' },
+    'Academic & Research Scholar': { template: 'academic', label: 'Academic Clean' },
+    'General Campus Placement': { template: 'modern', label: 'Modern Tech Pro' },
+  };
+
   function bindHeaderInputs() {
     const titleInput = document.getElementById('ed-resume-title');
-    const roleInput = document.getElementById('ed-target-role');
+    const roleSelect = document.getElementById('ed-target-role-select');
+    const roleCustomInput = document.getElementById('ed-target-role-custom');
+    const stylePill = document.getElementById('ed-style-recommendation-pill');
+    const applyStyleBtn = document.getElementById('ed-apply-recommended-style-btn');
+
+    // Initial role select setup
+    if (roleSelect && activeResume.targetRole) {
+      if (ROLE_STYLE_MAP[activeResume.targetRole]) {
+        roleSelect.value = activeResume.targetRole;
+      } else {
+        roleSelect.value = 'Custom';
+        if (roleCustomInput) {
+          roleCustomInput.classList.remove('hidden');
+          roleCustomInput.value = activeResume.targetRole;
+        }
+      }
+      updateRoleStylePill();
+    }
+
+    function updateRoleStylePill() {
+      const selectedRole = roleSelect?.value;
+      const mapping = ROLE_STYLE_MAP[selectedRole];
+      if (stylePill) {
+        if (mapping) {
+          stylePill.textContent = `✨ Recommended: ${mapping.label}`;
+          stylePill.style.display = 'inline-block';
+        } else {
+          stylePill.textContent = `✨ Style: Custom`;
+        }
+      }
+    }
 
     titleInput?.addEventListener('input', (e) => {
       activeResume.title = e.target.value;
       notifyChange();
     });
 
-    roleInput?.addEventListener('input', (e) => {
+    roleSelect?.addEventListener('change', (e) => {
+      const val = e.target.value;
+      if (val === 'Custom') {
+        roleCustomInput?.classList.remove('hidden');
+        activeResume.targetRole = roleCustomInput?.value || 'Custom Role';
+      } else {
+        roleCustomInput?.classList.add('hidden');
+        activeResume.targetRole = val;
+      }
+      updateRoleStylePill();
+      notifyChange();
+    });
+
+    roleCustomInput?.addEventListener('input', (e) => {
       activeResume.targetRole = e.target.value;
       notifyChange();
+    });
+
+    applyStyleBtn?.addEventListener('click', () => {
+      const selectedRole = roleSelect?.value;
+      const mapping = ROLE_STYLE_MAP[selectedRole];
+      if (mapping) {
+        activeResume.templateId = mapping.template;
+        const previewSelect = document.getElementById('preview-template-select');
+        if (previewSelect) previewSelect.value = mapping.template;
+        notifyChange();
+        if (window.Toast) Toast.success(`Switched resume style to ${mapping.label}!`);
+      }
     });
 
     document.querySelectorAll('.bind-input').forEach((inp) => {
@@ -349,17 +436,16 @@
     const syncBtn = document.getElementById('ed-sync-profile-btn');
     syncBtn?.addEventListener('click', async () => {
       syncBtn.disabled = true;
-      syncBtn.textContent = 'Uploading to Profile...';
+      syncBtn.textContent = 'Setting profile default...';
 
       try {
         // Save latest state first
         await ResumeApi.updateResume(activeResume._id, activeResume);
 
-        // Upload and sync directly to Master Profile
-        const res = await ResumeApi.syncToProfile(activeResume._id);
+        // Select this saved resume without copying its content over profile data.
+        const res = await ResumeApi.setPrimary(activeResume._id);
         if (res.success) {
-          const fields = (res.syncedFields || []).join(', ');
-          const msg = `🚀 Resume successfully uploaded & set as your Active Profile Resume! Synced: ${fields}`;
+          const msg = 'Resume saved as your profile default for job applications.';
           
           if (typeof window.toast === 'function') {
             toast('✓ ' + msg, 'success');
@@ -368,10 +454,10 @@
           }
         }
       } catch (err) {
-        alert('Error uploading to profile: ' + err.message);
+        alert('Could not set profile default: ' + err.message);
       } finally {
         syncBtn.disabled = false;
-        syncBtn.textContent = '🚀 Upload to Profile';
+        syncBtn.textContent = '✓ Set as Profile Default';
       }
     });
   }
@@ -419,37 +505,13 @@
       const targetRoleInput = document.getElementById('ed-target-role');
       if (targetRoleInput) targetRoleInput.value = activeResume.targetRole;
 
-      // 2. Update summary
-      if (lastTailorResult.tailoredSummary) {
-        activeResume.personalInfo = activeResume.personalInfo || {};
-        activeResume.personalInfo.summary = lastTailorResult.tailoredSummary;
-        const summaryArea = document.getElementById('ed-summary-textarea');
-        if (summaryArea) summaryArea.value = lastTailorResult.tailoredSummary;
-      }
-
-      // 3. Add missing keywords to skills categorized
-      if (Array.isArray(lastTailorResult.missingSkills) && lastTailorResult.missingSkills.length > 0) {
-        activeResume.skillsCategorized = activeResume.skillsCategorized || [];
-        let targetCategory = activeResume.skillsCategorized.find(c => c.category.toLowerCase().includes('technical') || c.category.toLowerCase().includes('framework') || c.category.toLowerCase().includes('tool'));
-        if (!targetCategory) {
-          targetCategory = { category: 'Target Role Competencies', skills: [] };
-          activeResume.skillsCategorized.push(targetCategory);
-        }
-        lastTailorResult.missingSkills.forEach(s => {
-          if (!targetCategory.skills.includes(s)) {
-            targetCategory.skills.push(s);
-          }
-        });
-        renderSkillsList();
-      }
-
       notifyChange();
       modal.classList.add('hidden');
 
       if (typeof window.toast === 'function') {
-        toast(`✨ Successfully tailored resume for "${activeResume.targetRole}"!`, 'success');
+        toast(`Target role set to "${activeResume.targetRole}". Review the match suggestions and add only skills or experience you can substantiate.`, 'info');
       } else {
-        alert(`✨ Tailored resume for "${activeResume.targetRole}"!`);
+        alert(`Target role set to "${activeResume.targetRole}". Add only skills or experience you can substantiate.`);
       }
     });
   }

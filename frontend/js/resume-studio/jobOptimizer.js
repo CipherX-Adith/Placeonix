@@ -120,7 +120,14 @@
       const data = await res.json();
       const select = document.getElementById('job-opt-select');
       if (data.jobs && data.jobs.length > 0 && select) {
-        data.jobs.forEach((j) => {
+        const seen = new Set();
+        data.jobs.filter((job) => job.status === 'active' && (!job.deadline || new Date(job.deadline) > new Date()))
+          .filter((job) => {
+            const key = `${job.title}|${job.company?.name || ''}|${job.location || ''}|${job.packageCtc || ''}`.toLowerCase();
+            if (seen.has(key)) return false;
+            seen.add(key);
+            return true;
+          }).forEach((j) => {
           const opt = document.createElement('option');
           opt.value = j._id;
           opt.textContent = `${j.title} — ${j.company?.name || 'Company'} (${j.location || 'Pan-India'}, ₹${j.packageCtc || '4-12'} LPA)`;
@@ -264,8 +271,13 @@
             `).join('')}
           </div>
         </div>
+        <p class="job-opt-fact-note">Suggestions are guidance. Your copy keeps existing resume details; add only qualifications you can verify.</p>
+        <button type="button" class="btn btn-primary job-opt-create-copy">Create role-specific resume copy</button>
       </div>
     `;
+    container.querySelector('.job-opt-create-copy')?.addEventListener('click', () =>
+      createRoleSpecificCopy(job.title, job.company, job.id)
+    );
   }
 
   function renderCustomRoleResults(data, container) {
@@ -327,8 +339,31 @@
             ${bullets.map(b => `<li style="margin-bottom:6px;">${escapeHtml(b)}</li>`).join('')}
           </ul>
         </div>
+        <p class="job-opt-fact-note">Suggestions are guidance. Your copy keeps existing resume details; add only qualifications you can verify.</p>
+        <button type="button" class="btn btn-primary job-opt-create-copy">Create role-specific resume copy</button>
       </div>
     `;
+    container.querySelector('.job-opt-create-copy')?.addEventListener('click', () =>
+      createRoleSpecificCopy(target)
+    );
+  }
+
+  async function createRoleSpecificCopy(role, company = '', jobId = '') {
+    if (!currentResumeId) return;
+    const title = [role || 'Target Role', company].filter(Boolean).join(' — ');
+    const button = document.querySelector('.job-opt-create-copy');
+    if (button) { button.disabled = true; button.textContent = 'Creating resume copy…'; }
+    try {
+      const result = await ResumeApi.duplicateResume(currentResumeId, title, role || 'Target Role', jobId || '');
+      if (!result.success || !result.data) throw new Error(result.message || 'Could not create resume copy');
+      if (!window.ResumeStudio?.openResumeCopy(result.data)) {
+        throw new Error('Resume was saved. Open it from Resume Studio to edit it.');
+      }
+    } catch (error) {
+      alert(error.message || 'Could not create resume copy');
+    } finally {
+      if (button) { button.disabled = false; button.textContent = 'Create role-specific resume copy'; }
+    }
   }
 
   function escapeHtml(str) {

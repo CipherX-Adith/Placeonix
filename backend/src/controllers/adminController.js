@@ -333,7 +333,9 @@ exports.createDrive = async (req, res, next) => {
 // @access  Private (Admin, Recruiter, Student)
 exports.getDrives = async (req, res, next) => {
   try {
-    const drives = await RecruitmentDrive.find().sort({ startDate: -1 });
+    const drives = await RecruitmentDrive.find()
+      .populate('company', 'name logo website industry location')
+      .sort({ startDate: 1 });
 
     res.status(200).json({
       success: true,
@@ -385,3 +387,76 @@ exports.getPlacementReport = async (req, res, next) => {
     next(error);
   }
 };
+
+// @desc    Grant, update, or revoke student subscription (Admin)
+// @route   PUT /api/admin/users/:id/subscription
+// @access  Private (Admin)
+exports.updateUserSubscription = async (req, res, next) => {
+  try {
+    const { isPro, plan = 'season_pass', durationDays = 180, customExpiresAt = null } = req.body;
+    const user = await User.findById(req.params.id);
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+
+    const isEnabling = Boolean(isPro);
+    const now = new Date();
+    let expiresAt = null;
+
+    if (isEnabling) {
+      if (customExpiresAt && !isNaN(new Date(customExpiresAt).getTime())) {
+        expiresAt = new Date(customExpiresAt);
+      } else if (plan === 'lifetime' || durationDays === 'lifetime' || parseInt(durationDays, 10) >= 9999) {
+        expiresAt = null; // No expiry / lifetime
+      } else {
+        const days = Math.max(1, parseInt(durationDays, 10) || 180);
+        expiresAt = new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
+      }
+    }
+
+    user.subscription = {
+      isPro: isEnabling,
+      plan: isEnabling ? plan : 'none',
+      activatedAt: isEnabling ? now : null,
+      expiresAt: isEnabling ? expiresAt : null,
+      grantedBy: isEnabling ? 'admin' : 'none',
+    };
+    await user.save();
+
+    const planLabel =
+      user.subscription.plan === 'lifetime'
+        ? 'Campus Lifetime Pro'
+        : user.subscription.plan === 'season_pass'
+        ? 'Placement Season Pass'
+        : `${user.subscription.plan} Pro Pass`;
+
+    const validityStr = expiresAt
+      ? `valid until ${expiresAt.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}`
+      : 'with Lifetime (No Expiry) access';
+
+    // Create a real-time notification for student
+    await Notification.create({
+      recipient: user._id,
+      title: isEnabling ? '👑 Placement Pro Pass Granted by Admin' : 'ℹ️ Subscription Status Updated',
+      message: isEnabling
+        ? `The Placement Officer has granted ${planLabel} (${validityStr}) to your account!`
+        : `Your Placement Pro Pass was updated by the Placement Administrator.`,
+      type: 'system',
+      link: '/student-dashboard.html?page=preparation',
+    });
+
+    res.status(200).json({
+      success: true,
+      message: `Placement Pro Pass for '${user.name}' updated successfully. (${isEnabling ? 'Pro Active' : 'Disabled'})`,
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        subscription: user.subscription,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+

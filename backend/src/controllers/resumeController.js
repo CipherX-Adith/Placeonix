@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const Resume = require('../models/Resume');
 const StudentProfile = require('../models/StudentProfile');
 const Job = require('../models/Job');
@@ -17,6 +18,41 @@ const {
  */
 exports.getResumes = async (req, res, next) => {
   try {
+    const profile = await StudentProfile.findOne({ user: req.user._id });
+    if (profile?.resumeUrl?.startsWith('/uploads/')) {
+      let uploaded = await Resume.findOne({ student: req.user._id, fileUrl: profile.resumeUrl });
+      if (!uploaded) {
+        const hasPrimary = await Resume.exists({ student: req.user._id, isPrimary: true });
+        uploaded = await Resume.create({
+          student: req.user._id,
+          sourceType: 'uploaded',
+          title: profile.resumeOriginalName || 'Uploaded Resume',
+          targetRole: profile.preferences?.roles?.[0] || 'General Resume',
+          fileUrl: profile.resumeUrl,
+          originalFileName: profile.resumeOriginalName || '',
+          isPrimary: !hasPrimary,
+          personalInfo: {
+            fullName: req.user.name || '',
+            email: req.user.email || '',
+            phone: profile.phone || '',
+            linkedin: profile.linkedin || '',
+            github: profile.github || '',
+            summary: profile.bio || '',
+          },
+          education: profile.college || profile.cgpa ? [{
+            institution: profile.college || '',
+            fieldOfStudy: profile.branch || '',
+            cgpa: profile.cgpa ? `${profile.cgpa} / 10` : '',
+            passingYear: profile.passingYear ? String(profile.passingYear) : '',
+          }] : [],
+          skillsCategorized: profile.skills?.length ? [{ category: 'Skills from profile', skills: profile.skills }] : [],
+        });
+        if (!hasPrimary) {
+          profile.primaryResume = uploaded._id;
+          await profile.save();
+        }
+      }
+    }
     const resumes = await Resume.find({ student: req.user._id }).sort({ updatedAt: -1 });
 
     res.status(200).json({
@@ -107,20 +143,7 @@ exports.createResume = async (req, res, next) => {
         summary: '',
       },
       education: [],
-      skillsCategorized: [
-        {
-          category: 'Programming Languages',
-          skills: [],
-        },
-        {
-          category: 'Frameworks & Libraries',
-          skills: [],
-        },
-        {
-          category: 'Databases & Tools',
-          skills: [],
-        },
-      ],
+      skillsCategorized: [],
       projects: [],
       experience: [],
       achievements: [],
@@ -135,16 +158,16 @@ exports.createResume = async (req, res, next) => {
         resumeData.personalInfo.phone = profile.phone || '';
         resumeData.personalInfo.linkedin = profile.linkedin || '';
         resumeData.personalInfo.github = profile.github || '';
-        resumeData.personalInfo.summary = profile.bio || `Motivated ${profile.branch || 'Engineering'} graduate passionate about building robust software solutions and tackling complex problem-solving.`;
+        resumeData.personalInfo.summary = profile.bio || '';
 
-        if (profile.college || profile.branch) {
+        if (profile.college || profile.cgpa) {
           resumeData.education.push({
-            institution: profile.college || 'Engineering College',
-            degree: 'Bachelor of Technology (B.Tech)',
-            fieldOfStudy: profile.branch || 'Computer Science and Engineering',
+            institution: profile.college || '',
+            degree: '',
+            fieldOfStudy: profile.branch || '',
             cgpa: profile.cgpa ? `${profile.cgpa} / 10` : '',
-            passingYear: profile.passingYear ? String(profile.passingYear) : '2026',
-            coursework: 'Data Structures & Algorithms, Database Management Systems, Operating Systems, Computer Networks',
+            passingYear: profile.passingYear ? String(profile.passingYear) : '',
+            coursework: '',
           });
         }
 
@@ -169,49 +192,9 @@ exports.createResume = async (req, res, next) => {
         });
 
         resumeData.skillsCategorized = [
-          { category: 'Programming Languages', skills: languages.length > 0 ? languages : ['Java', 'JavaScript', 'Python'] },
-          { category: 'Frameworks & Web Technologies', skills: frameworks.length > 0 ? frameworks : ['React.js', 'Node.js', 'Express.js'] },
-          { category: 'Databases & Tools', skills: toolsAndDb.length > 0 ? toolsAndDb : ['MongoDB', 'MySQL', 'Git', 'Docker'] },
-        ];
-
-        // Starter template projects
-        resumeData.projects = [
-          {
-            title: 'Campus Career & Placement Platform',
-            role: 'Full Stack Developer',
-            techStack: ['React.js', 'Node.js', 'MongoDB', 'Express'],
-            description: 'A responsive recruitment portal connecting students with hiring companies.',
-            bullets: [
-              'Architected and implemented a responsive full-stack placement portal using React.js and Node.js REST APIs.',
-              'Engineered JWT authentication, role-based access control, and automated application status tracking.',
-              'Integrated MongoDB database models ensuring scalable storage for student credentials and resumes.',
-            ],
-            githubUrl: profile.github ? `${profile.github}/placement-portal` : 'https://github.com',
-            liveUrl: '',
-          },
-          {
-            title: 'Real-Time Collaborative Code Editor',
-            role: 'Backend Engineer',
-            techStack: ['Node.js', 'WebSockets', 'Redis', 'Docker'],
-            description: 'Multi-user collaborative code execution and editor system.',
-            bullets: [
-              'Developed real-time document synchronization engine leveraging WebSockets with conflict resolution algorithms.',
-              'Configured sandboxed code execution workers using Docker containers to securely evaluate user submissions.',
-            ],
-            githubUrl: profile.github ? `${profile.github}/code-editor` : 'https://github.com',
-            liveUrl: '',
-          },
-        ];
-
-        // Starter template achievements
-        resumeData.achievements = [
-          {
-            title: 'Smart India Hackathon Finalist',
-            organization: 'Ministry of Education',
-            date: '2025',
-            description: 'Selected among top 30 teams nationally for developing an AI-driven smart governance platform.',
-            category: 'hackathon',
-          },
+          ...(languages.length ? [{ category: 'Programming Languages', skills: languages }] : []),
+          ...(frameworks.length ? [{ category: 'Frameworks & Web Technologies', skills: frameworks }] : []),
+          ...(toolsAndDb.length ? [{ category: 'Databases & Tools', skills: toolsAndDb }] : []),
         ];
       }
     } else if (customData && Object.keys(customData).length > 0) {
@@ -307,6 +290,23 @@ exports.deleteResume = async (req, res, next) => {
     }
 
     await resume.deleteOne();
+    if (resume.isPrimary) {
+      const replacement = await Resume.findOne({ student: req.user._id, status: 'active' }).sort({ updatedAt: -1 });
+      await Resume.updateMany({ student: req.user._id }, { $set: { isPrimary: false } });
+      if (replacement) {
+        replacement.isPrimary = true;
+        await replacement.save();
+        await StudentProfile.findOneAndUpdate({ user: req.user._id }, {
+          primaryResume: replacement._id,
+          resumeUrl: replacement.sourceType === 'uploaded' ? replacement.fileUrl : `/api/resumes/${replacement._id}/view`,
+          resumeOriginalName: replacement.sourceType === 'uploaded' ? replacement.originalFileName : `${replacement.title || 'Resume'}.pdf`,
+        });
+      } else {
+        await StudentProfile.findOneAndUpdate({ user: req.user._id, primaryResume: resume._id }, {
+          $set: { primaryResume: null, resumeUrl: '', resumeOriginalName: '' },
+        });
+      }
+    }
 
     res.status(200).json({
       success: true,
@@ -348,8 +348,16 @@ exports.duplicateResume = async (req, res, next) => {
     copyData.title = req.body.title || `${original.title} (Copy)`;
     copyData.targetRole = req.body.targetRole || original.targetRole;
     copyData.templateId = req.body.templateId || original.templateId;
+    copyData.sourceType = 'studio';
+    copyData.fileUrl = '';
+    copyData.originalFileName = '';
+    copyData.sourceResume = original._id;
     copyData.isPrimary = false;
     copyData.version = 1;
+    if (req.body.jobId && mongoose.Types.ObjectId.isValid(req.body.jobId)) {
+      const job = await Job.findById(req.body.jobId).select('_id');
+      if (job) copyData.lastOptimizedJob = job._id;
+    }
     copyData.healthScore = evaluateResumeHealth(copyData);
 
     const newResume = await Resume.create(copyData);
@@ -362,6 +370,52 @@ exports.duplicateResume = async (req, res, next) => {
   } catch (err) {
     next(err);
   }
+};
+
+exports.createEditableCopy = async (req, res, next) => {
+  try {
+    const source = await Resume.findOne({ _id: req.params.id, student: req.user._id, sourceType: 'uploaded' });
+    if (!source) return res.status(404).json({ success: false, message: 'Uploaded profile resume not found' });
+
+    const copy = source.toObject();
+    delete copy._id;
+    delete copy.createdAt;
+    delete copy.updatedAt;
+    copy.sourceType = 'studio';
+    copy.sourceResume = source._id;
+    copy.fileUrl = '';
+    copy.originalFileName = '';
+    copy.isPrimary = false;
+    copy.status = 'active';
+    copy.version = 1;
+    copy.title = req.body.title || `${source.title || 'Uploaded Resume'} — Editable Copy`;
+    copy.targetRole = req.body.targetRole || source.targetRole || 'General Resume';
+    copy.healthScore = evaluateResumeHealth(copy);
+    const resume = await Resume.create(copy);
+    res.status(201).json({ success: true, message: 'Editable studio copy created. Your uploaded original is unchanged.', data: resume });
+  } catch (err) { next(err); }
+};
+
+exports.setPrimaryResume = async (req, res, next) => {
+  try {
+    const resume = await Resume.findOne({ _id: req.params.id, student: req.user._id, status: 'active' });
+    if (!resume) return res.status(404).json({ success: false, message: 'Resume not found or archived' });
+
+    await Resume.updateMany({ student: req.user._id }, { $set: { isPrimary: false } });
+    resume.isPrimary = true;
+    await resume.save();
+    const profile = await StudentProfile.findOneAndUpdate(
+      { user: req.user._id },
+      { $set: {
+        primaryResume: resume._id,
+        resumeUrl: resume.sourceType === 'uploaded' ? resume.fileUrl : `/api/resumes/${resume._id}/view`,
+        resumeOriginalName: resume.sourceType === 'uploaded' ? resume.originalFileName : `${resume.title || 'Resume'}.pdf`,
+      } },
+      { new: true }
+    );
+
+    res.status(200).json({ success: true, message: 'Profile resume updated. New applications will use this resume by default.', data: resume, profile });
+  } catch (err) { next(err); }
 };
 
 /**
@@ -446,7 +500,7 @@ exports.importFromProfile = async (req, res, next) => {
         linkedin: profile?.linkedin || '',
         github: profile?.github || '',
         portfolio: '',
-        summary: profile?.bio || `Goal-driven ${profile?.branch || 'Computer Science'} graduate passionate about software development, scalable system architectures, and delivering impactful tech solutions.`,
+      summary: profile?.bio || '',
       },
       education: [],
       skillsCategorized: [],
@@ -458,14 +512,14 @@ exports.importFromProfile = async (req, res, next) => {
     };
 
     // Education
-    if (profile?.college || profile?.branch) {
+    if (profile?.college || profile?.cgpa) {
       resumeData.education.push({
-        institution: profile.college || 'Engineering College',
-        degree: 'Bachelor of Technology (B.Tech)',
-        fieldOfStudy: profile.branch || 'Computer Science and Engineering',
+        institution: profile.college || '',
+        degree: '',
+        fieldOfStudy: profile.branch || '',
         cgpa: profile.cgpa ? `${profile.cgpa} / 10` : '',
-        passingYear: profile.passingYear ? String(profile.passingYear) : '2026',
-        coursework: 'Data Structures & Algorithms, DBMS, Operating Systems, Computer Networks, Software Engineering',
+        passingYear: profile.passingYear ? String(profile.passingYear) : '',
+        coursework: '',
       });
     }
 
@@ -490,38 +544,9 @@ exports.importFromProfile = async (req, res, next) => {
     });
 
     resumeData.skillsCategorized = [
-      { category: 'Programming Languages', skills: languages.length > 0 ? languages : ['Java', 'JavaScript', 'Python', 'C++'] },
-      { category: 'Frameworks & Web Technologies', skills: frameworks.length > 0 ? frameworks : ['React.js', 'Node.js', 'Express.js', 'REST APIs'] },
-      { category: 'Databases & Cloud Tools', skills: toolsAndDb.length > 0 ? toolsAndDb : ['MongoDB', 'MySQL', 'Git', 'Docker'] },
-    ];
-
-    // Default starter projects if none
-    resumeData.projects = [
-      {
-        title: 'Campus Recruitment & Placement Network',
-        role: 'Full Stack Engineer',
-        techStack: ['React.js', 'Node.js', 'MongoDB', 'Express.js'],
-        description: 'Comprehensive campus placement ecosystem facilitating student-recruiter engagement and automated application matching.',
-        bullets: [
-          'Engineered full-stack placement portal with JWT authentication, role authorization, and real-time deadline monitoring.',
-          'Designed relational and document data schemas ensuring low-latency retrieval for candidate profiles and job applications.',
-          'Built responsive front-end dashboards integrating interactive analytics and ATS resume evaluation tools.',
-        ],
-        githubUrl: profile?.github ? `${profile.github}/placement-portal` : 'https://github.com',
-        liveUrl: '',
-      },
-      {
-        title: 'Distributed Real-Time Task Collaboration Engine',
-        role: 'Backend Developer',
-        techStack: ['Node.js', 'WebSockets', 'Redis', 'Docker'],
-        description: 'Scalable multi-user real-time synchronization platform with conflict resolution.',
-        bullets: [
-          'Architected WebSocket messaging layer handling bi-directional state synchronization with sub-50ms latency.',
-          'Implemented Redis pub/sub caching layer to support high concurrency and reliable event broadcasting.',
-        ],
-        githubUrl: profile?.github ? `${profile.github}/collab-engine` : 'https://github.com',
-        liveUrl: '',
-      },
+      ...(languages.length ? [{ category: 'Programming Languages', skills: languages }] : []),
+      ...(frameworks.length ? [{ category: 'Frameworks & Web Technologies', skills: frameworks }] : []),
+      ...(toolsAndDb.length ? [{ category: 'Databases & Cloud Tools', skills: toolsAndDb }] : []),
     ];
 
     res.status(200).json({
@@ -574,6 +599,9 @@ exports.syncResumeToProfile = async (req, res, next) => {
     // Set this resume as Primary / Active
     await Resume.updateMany({ student: req.user._id }, { $set: { isPrimary: false } });
     resume.isPrimary = true;
+    resume.sourceType = 'studio';
+    resume.fileUrl = '';
+    resume.originalFileName = '';
     await resume.save();
 
     // 1. Name & Contact
@@ -703,6 +731,7 @@ exports.syncResumeToProfile = async (req, res, next) => {
     const resumeViewUrl = `/api/resumes/${resume._id}/view`;
     updateData.resumeUrl = resumeViewUrl;
     updateData.resumeOriginalName = `${resume.title || 'Studio-Resume'}.pdf`;
+    updateData.primaryResume = resume._id;
     syncedFields.push('Active Profile Resume & Viewable Link');
 
     // Update profile
@@ -878,4 +907,3 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#039;');
 }
-
